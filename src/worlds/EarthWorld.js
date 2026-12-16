@@ -6,7 +6,10 @@ import { t } from '../data/i18n.js';
 import {
   WorldViewport,
   createEarthTexture,
+  createEarthRoughnessTexture,
   createCloudTexture,
+  createFresnelGlowMesh,
+  createAmbientMotes,
   latLonToVector3,
 } from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
@@ -311,36 +314,110 @@ export function mountEarthWorld(container) {
   viewport.scene.add(globeGroup);
 
   const earthMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64),
+    new THREE.SphereGeometry(GLOBE_RADIUS, 72, 72),
     new THREE.MeshStandardMaterial({
       map: createEarthTexture(),
-      roughness: 0.62,
-      metalness: 0.04,
+      roughnessMap: createEarthRoughnessTexture(),
+      roughness: 0.9,
+      metalness: 0.08,
     })
   );
   const cloudsMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(GLOBE_RADIUS * 1.022, 48, 48),
+    new THREE.SphereGeometry(GLOBE_RADIUS * 1.022, 56, 56),
     new THREE.MeshStandardMaterial({
       map: createCloudTexture(),
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.62,
       depthWrite: false,
     })
   );
-  // Subtle atmosphere halo
-  const haloMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(GLOBE_RADIUS * 1.06, 40, 40),
-    new THREE.MeshBasicMaterial({
-      color: 0x60a5fa,
-      transparent: true,
-      opacity: 0.14,
-      side: THREE.BackSide,
-    })
+  // Silky Fresnel atmospheric scatter rim
+  const haloMesh = createFresnelGlowMesh(GLOBE_RADIUS * 1.075, 0x38bdf8, 0.92, 3.0);
+  // Subtle golden longitude/latitude museum meridian rings
+  const meridianRing = new THREE.Mesh(
+    new THREE.TorusGeometry(GLOBE_RADIUS * 1.14, 0.012, 10, 112),
+    new THREE.MeshStandardMaterial({ color: 0xe8b959, metalness: 0.85, roughness: 0.25, transparent: true, opacity: 0.45 })
   );
+  const eqRing = meridianRing.clone();
+  eqRing.rotation.x = Math.PI / 2;
+  const skyMotes = createAmbientMotes(34, { x: 4.5, y: 3.8, z: 4.5 }, ['#ffffff', '#93c5fd', '#fde68a'], 0.14);
   globeGroup.add(earthMesh, cloudsMesh, haloMesh);
+  viewport.scene.add(meridianRing, eqRing, skyMotes);
 
-  // Create 3D Pin Beacons on the Globe
+  // Helper: Sculpted 3D Miniature Monument on top of each Landmark Beacon!
+  function buildMiniMonument(id, accentColor) {
+    const m = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf4c152, metalness: 0.65, roughness: 0.28 });
+    const colMat = new THREE.MeshPhysicalMaterial({ color: accentColor, roughness: 0.28, clearcoat: 0.65 });
+
+    if (id === 'eiffel') {
+      const base = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 4), new THREE.MeshStandardMaterial({ color: 0x92400e, metalness: 0.6, roughness: 0.35 }));
+      base.position.y = 0.2;
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.02, 0.14, 8), gold);
+      tip.position.y = 0.42;
+      m.add(base, tip);
+    } else if (id === 'pyramids') {
+      const p1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 4), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }));
+      p1.position.set(0, 0.11, 0);
+      const p2 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.15, 4), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }));
+      p2.position.set(0.12, 0.08, 0.06);
+      m.add(p1, p2);
+    } else if (id === 'greatwall') {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.07), new THREE.MeshStandardMaterial({ color: 0xd6b48a, roughness: 0.6 }));
+      wall.position.y = 0.05;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.1), new THREE.MeshStandardMaterial({ color: 0xc2986b, roughness: 0.55 }));
+      tower.position.set(0.08, 0.09, 0);
+      m.add(wall, tower);
+    } else if (id === 'tajmahal') {
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.18), stone);
+      hall.position.y = 0.06;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), stone);
+      dome.position.y = 0.15;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.08, 8), gold);
+      spire.position.y = 0.26;
+      m.add(hall, dome, spire);
+    } else if (id === 'fuji') {
+      const mtn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.24, 20), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.6 }));
+      mtn.position.y = 0.12;
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.1, 20), stone);
+      snow.position.y = 0.2;
+      m.add(mtn, snow);
+    } else if (id === 'machupicchu') {
+      for (let i = 0; i < 3; i++) {
+        const tier = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06 + i * 0.045, 0.08 + i * 0.045, 0.07, 10),
+          new THREE.MeshStandardMaterial({ color: i === 0 ? 0x16a34a : 0x22c55e, roughness: 0.65 })
+        );
+        tier.position.y = 0.2 - i * 0.065;
+        m.add(tier);
+      }
+    } else if (id === 'liberty') {
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.075, 0.26, 12), new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.35 }));
+      robe.position.y = 0.13;
+      const torch = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.85 }));
+      torch.position.set(0.04, 0.31, 0);
+      m.add(robe, torch);
+    } else {
+      // Sydney Opera House sails
+      for (let i = 0; i < 3; i++) {
+        const sail = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18 - i * 0.02, 8), stone);
+        sail.position.set(-0.07 + i * 0.075, 0.1, 0);
+        sail.rotation.z = -0.22;
+        m.add(sail);
+      }
+    }
+    const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.03, 20), colMat);
+    basePad.position.y = 0.015;
+    m.add(basePad);
+    return m;
+  }
+
+  // Create 3D Monument Pin Beacons on the Globe
   const pinMap = new Map();
+  let flightArcMesh = null;
+  let lastLandmarkPos = null;
+
   LANDMARKS.forEach((lm) => {
     const pos = latLonToVector3(lm.lat, lm.lon, GLOBE_RADIUS);
     const normal = pos.clone().normalize();
@@ -349,51 +426,72 @@ export function mountEarthWorld(container) {
     pinGroup.position.copy(pos);
     pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.025, 0.012, 0.24, 10),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
-    );
-    stem.position.y = 0.12;
+    const monument = buildMiniMonument(lm.id, lm.color);
 
     const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 20, 20),
-      new THREE.MeshStandardMaterial({
+      new THREE.SphereGeometry(0.07, 16, 16),
+      new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(lm.color),
-        roughness: 0.3,
+        roughness: 0.2,
+        clearcoat: 0.9,
         emissive: new THREE.Color(lm.color),
-        emissiveIntensity: 0.15,
+        emissiveIntensity: 0.3,
       })
     );
-    head.position.y = 0.27;
+    head.position.y = 0.44;
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.1, 0.16, 24),
+      new THREE.RingGeometry(0.14, 0.2, 28),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(lm.color),
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.82,
       })
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.02;
+    ring.position.y = 0.025;
 
-    pinGroup.add(stem, head, ring);
+    pinGroup.add(monument, head, ring);
     pinGroup.userData.pickId = lm.id;
     globeGroup.add(pinGroup);
     viewport.clickables.push(pinGroup);
-    pinMap.set(lm.id, { lm, pinGroup, head, ring });
+    pinMap.set(lm.id, { lm, pinGroup, head, ring, localPos: pos.clone() });
   });
+
+  function drawFlightArc(fromLocal, toLocal) {
+    if (flightArcMesh) {
+      globeGroup.remove(flightArcMesh);
+      flightArcMesh.geometry.dispose();
+      flightArcMesh.material.dispose();
+      flightArcMesh = null;
+    }
+    if (!fromLocal || fromLocal.distanceTo(toLocal) < 0.2) return;
+    const mid = fromLocal.clone().add(toLocal).multiplyScalar(0.5).normalize().multiplyScalar(GLOBE_RADIUS + 0.95);
+    const curve = new THREE.QuadraticBezierCurve3(fromLocal.clone().multiplyScalar(1.02), mid, toLocal.clone().multiplyScalar(1.02));
+    const geo = new THREE.TubeGeometry(curve, 40, 0.024, 10, false);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffd166,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.75,
+      transparent: true,
+      opacity: 0.9,
+    });
+    flightArcMesh = new THREE.Mesh(geo, mat);
+    globeGroup.add(flightArcMesh);
+  }
 
   function flyToLandmark(id) {
     const entry = pinMap.get(id);
     if (!entry) return;
+    drawFlightArc(lastLandmarkPos, entry.localPos);
+    lastLandmarkPos = entry.localPos.clone();
     const worldPos = new THREE.Vector3();
     entry.head.getWorldPosition(worldPos);
     const dir = worldPos.clone().normalize();
-    const camPos = dir.multiplyScalar(6.2);
+    const camPos = dir.multiplyScalar(6.1);
     camPos.y = THREE.MathUtils.clamp(camPos.y + 0.6, -4.5, 4.8);
-    viewport.flyTo([camPos.x, camPos.y, camPos.z], [0, 0, 0], 0.9);
+    viewport.flyTo([camPos.x, camPos.y, camPos.z], [0, 0, 0], 0.92);
   }
 
   function selectLandmark(id, fly = true) {

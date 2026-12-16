@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { state, recordDiscovery } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport } from '../core/three-utils.js';
+import { WorldViewport, createAmbientMotes, createContactShadow } from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const DINOS = [
@@ -225,56 +225,106 @@ export function mountDinosaurWorld(container) {
   fill.position.set(-6, 3, -5);
   viewport.scene.add(hemi, sun, fill);
 
-  // Prehistoric Island Base (Grass + Layered Earth Cutaway + Mini Volcano & Palms)
+  // Prehistoric Island Base (Grass + Layered Earth Cutaway + Turquoise Lagoon + Smoking Volcano & Palms)
   const islandGroup = new THREE.Group();
   const dirtLayer = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.8, 3.5, 0.52, 40),
-    new THREE.MeshStandardMaterial({ color: 0x9c6644, roughness: 0.9 })
+    new THREE.CylinderGeometry(3.8, 3.45, 0.56, 52),
+    new THREE.MeshStandardMaterial({ color: 0x8d5b3c, roughness: 0.9 })
   );
   dirtLayer.position.y = -1.48;
+  const rockRim = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.66, 3.42, 0.22, 52),
+    new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.88 })
+  );
+  rockRim.position.y = -1.78;
   const grassTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.85, 3.82, 0.18, 40),
-    new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.82 })
+    new THREE.CylinderGeometry(3.86, 3.82, 0.18, 52),
+    new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.76 })
   );
   grassTop.position.y = -1.16;
   grassTop.receiveShadow = true;
 
-  // Mini Background Volcano
+  const islandShadow = createContactShadow(4.4, 0.2);
+  islandShadow.position.y = -1.92;
+
+  // Glossy Reflective Prehistoric Lagoon Pond
+  const pond = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.15, 0.05, 36),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      roughness: 0.08,
+      metalness: 0.06,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.88,
+    })
+  );
+  pond.position.set(1.65, -1.06, 1.6);
+
+  // Decorative Prehistoric Boulders
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 });
+  [
+    [-1.4, -0.96, 2.2, 0.36],
+    [-1.05, -1.02, 2.45, 0.22],
+    [2.65, -0.98, 0.55, 0.3],
+    [-2.75, -1.0, -0.4, 0.28],
+  ].forEach(([rx, ry, rz, rr]) => {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), rockMat);
+    rock.position.set(rx, ry, rz);
+    rock.scale.set(1.2, 0.72, 1.0);
+    rock.rotation.set(rx, rz, 0.4);
+    islandGroup.add(rock);
+  });
+
+  // Mini Background Volcano + Glowing Magma + Animated Smoke Puffs
   const volcano = new THREE.Mesh(
-    new THREE.ConeGeometry(1.15, 1.85, 20),
-    new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 })
+    new THREE.ConeGeometry(1.2, 1.9, 28),
+    new THREE.MeshStandardMaterial({ color: 0x6b645f, roughness: 0.86 })
   );
-  volcano.position.set(-2.2, -0.25, -1.9);
+  volcano.position.set(-2.2, -0.22, -1.9);
   const lavaCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.36, 0.25, 14),
-    new THREE.MeshBasicMaterial({ color: 0xff6b4a })
+    new THREE.CylinderGeometry(0.24, 0.38, 0.26, 18),
+    new THREE.MeshStandardMaterial({ color: 0xff6b4a, emissive: 0xff4500, emissiveIntensity: 0.95 })
   );
-  lavaCap.position.set(-2.2, 0.65, -1.9);
+  lavaCap.position.set(-2.2, 0.68, -1.9);
+
+  const smokePuffs = [];
+  for (let i = 0; i < 5; i++) {
+    const puff = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18 + i * 0.04, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xe7e5e4, transparent: true, opacity: 0.5, roughness: 1 })
+    );
+    puff.userData.phase = i / 5;
+    islandGroup.add(puff);
+    smokePuffs.push(puff);
+  }
 
   // Stylized Ferns/Palms
   const addPalm = (x, z, h = 1.4) => {
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.13, h, 10),
+      new THREE.CylinderGeometry(0.08, 0.14, h, 12),
       new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.85 })
     );
     trunk.position.set(x, -1.08 + h / 2, z);
     islandGroup.add(trunk);
-    const frondMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      const frond = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), frondMat);
-      frond.scale.set(1.5, 0.18, 0.55);
-      frond.position.set(x + Math.cos(a) * 0.42, -1.06 + h, z + Math.sin(a) * 0.42);
+    const frondMat = new THREE.MeshPhysicalMaterial({ color: 0x16a34a, roughness: 0.48, clearcoat: 0.25 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const frond = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), frondMat);
+      frond.scale.set(1.55, 0.18, 0.52);
+      frond.position.set(x + Math.cos(a) * 0.44, -1.06 + h, z + Math.sin(a) * 0.44);
       frond.rotation.y = -a;
-      frond.rotation.z = -0.25;
+      frond.rotation.z = -0.28;
       islandGroup.add(frond);
     }
   };
-  addPalm(2.35, -1.5, 1.6);
-  addPalm(-2.6, 0.9, 1.15);
+  addPalm(2.35, -1.5, 1.65);
+  addPalm(-2.6, 0.9, 1.2);
+  addPalm(0.3, -2.55, 1.45);
 
-  islandGroup.add(dirtLayer, grassTop, volcano, lavaCap);
-  viewport.scene.add(islandGroup);
+  const jungleMotes = createAmbientMotes(36, { x: 4.0, y: 2.6, z: 4.0 }, ['#fde047', '#bef264', '#ffffff'], 0.14);
+  islandGroup.add(dirtLayer, rockRim, grassTop, islandShadow, pond, volcano, lavaCap);
+  viewport.scene.add(islandGroup, jungleMotes);
 
   const dinoStage = new THREE.Group();
   const kidCompareGroup = new THREE.Group();
@@ -312,11 +362,13 @@ export function mountDinosaurWorld(container) {
     while (dinoStage.children.length) dinoStage.remove(dinoStage.children[0]);
     animHooks = {};
 
-    const skinMat = new THREE.MeshStandardMaterial({
+    const skinMat = new THREE.MeshPhysicalMaterial({
       color: isFossil ? 0x94a3b8 : new THREE.Color(dino.color),
-      roughness: isFossil ? 0.3 : 0.52,
+      roughness: isFossil ? 0.25 : 0.4,
+      clearcoat: isFossil ? 0.6 : 0.35,
+      clearcoatRoughness: 0.25,
       transparent: isFossil,
-      opacity: isFossil ? 0.22 : 1,
+      opacity: isFossil ? 0.24 : 1,
       depthWrite: !isFossil,
     });
     const boneMat = new THREE.MeshStandardMaterial({
@@ -636,6 +688,17 @@ export function mountDinosaurWorld(container) {
   viewport.onUpdate = (dt, elapsed) => {
     if (!paused) {
       dinoStage.rotation.y += dt * 0.16;
+      jungleMotes.rotation.y += dt * 0.05;
+      smokePuffs.forEach((puff) => {
+        const p = (elapsed * 0.26 + puff.userData.phase) % 1;
+        puff.position.set(
+          -2.2 + Math.sin(p * 5) * 0.18,
+          0.82 + p * 1.45,
+          -1.9 + Math.cos(p * 4) * 0.12
+        );
+        puff.scale.setScalar(0.65 + p * 1.35);
+        puff.material.opacity = Math.sin(p * Math.PI) * 0.48;
+      });
       if (animHooks.trexJaw) {
         animHooks.trexJaw.rotation.z = -0.06 - Math.abs(Math.sin(elapsed * 2.4)) * 0.22;
       }

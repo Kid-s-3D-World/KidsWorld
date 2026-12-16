@@ -3,7 +3,13 @@ import * as THREE from 'three';
 import { state, recordDiscovery, awardQuizStar } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport, createWoodTexture } from '../core/three-utils.js';
+import {
+  WorldViewport,
+  createWoodTexture,
+  createFresnelGlowMesh,
+  createAmbientMotes,
+  createCurvedTube,
+} from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const INPUT_CLUES = [
@@ -242,7 +248,8 @@ export function mountAiWorld(container) {
 
   const netRoot = new THREE.Group();
   const robotRoot = new THREE.Group();
-  viewport.scene.add(netRoot, robotRoot);
+  const aiMotes = createAmbientMotes(42, { x: 5.5, y: 3.6, z: 4.0 }, ['#38bdf8', '#fbbf24', '#14b8a6', '#ffffff'], 0.14);
+  viewport.scene.add(netRoot, robotRoot, aiMotes);
 
   // =========================================================================
   // 1. 3D Neural Network Architecture (5 Input -> 4 Hidden -> 5 Output)
@@ -254,26 +261,20 @@ export function mountAiWorld(container) {
   const signalPulses = [];
 
   const createNeuron = (x, y, z, radius, colorHex, pickId = null) => {
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       color: colorHex,
       emissive: colorHex,
-      emissiveIntensity: 0.15,
-      roughness: 0.22,
-      metalness: 0.1,
+      emissiveIntensity: 0.22,
+      roughness: 0.14,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
     });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 28, 28), mat);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 36), mat);
     mesh.position.set(x, y, z);
     if (pickId) mesh.userData.pickId = pickId;
 
-    const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(radius * 1.28, 20, 20),
-      new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.BackSide,
-      })
-    );
+    const halo = createFresnelGlowMesh(radius * 1.38, colorHex, 0.72, 2.4);
     mesh.add(halo);
     netRoot.add(mesh);
     return { mesh, mat, halo, pos: new THREE.Vector3(x, y, z), activation: 0 };
@@ -301,27 +302,30 @@ export function mountAiWorld(container) {
     outputNodes.push(node);
   });
 
-  // Build 3D Synapse Connectors + Animated Traveling Pulses
+  // Build Sculpted 3D Glass Fiber-Optic Synapse Tubes + Animated Traveling Pulses
   const addSynapse = (fromNode, toNode, layerIdx, weight) => {
-    const geo = new THREE.BufferGeometry().setFromPoints([fromNode.pos, toNode.pos]);
-    const mat = new THREE.LineBasicMaterial({
-      color: 0x94a3b8,
-      transparent: true,
-      opacity: 0.18,
-    });
-    const line = new THREE.Line(geo, mat);
+    const lift = (fromNode.pos.y - toNode.pos.y) * 0.12;
+    const { mesh: line, curve, mat } = createCurvedTube(
+      fromNode.pos,
+      toNode.pos,
+      weight > 0.35 ? 0.024 : 0.012,
+      lift,
+      0x94a3b8,
+      0.2
+    );
     netRoot.add(line);
     synapseLines.push({ line, mat, fromNode, toNode, layerIdx, weight });
 
     if (weight > 0.3) {
       const pulse = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xffb703 })
+        new THREE.SphereGeometry(0.095, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffd166 })
       );
       pulse.visible = false;
       netRoot.add(pulse);
       signalPulses.push({
         mesh: pulse,
+        curve,
         fromNode,
         toNode,
         phase: Math.random(),
@@ -383,16 +387,21 @@ export function mountAiWorld(container) {
 
     // Visual glow updates
     [...inputNodes, ...hiddenNodes, ...outputNodes].forEach((n) => {
-      n.mat.emissiveIntensity = 0.1 + n.activation * 0.9;
-      n.halo.material.opacity = 0.08 + n.activation * 0.32;
+      n.mat.emissiveIntensity = 0.14 + n.activation * 0.95;
+      if (n.halo.material.uniforms?.uIntensity) {
+        n.halo.material.uniforms.uIntensity.value = 0.25 + n.activation * 0.95;
+      }
       const sc = 0.92 + n.activation * 0.34;
       n.mesh.scale.setScalar(sc);
     });
 
     synapseLines.forEach((s) => {
       const strength = s.fromNode.activation * s.weight;
-      s.mat.color.setHex(strength > 0.35 ? 0xf59e0b : 0x94a3b8);
-      s.mat.opacity = 0.12 + strength * 0.72;
+      const col = strength > 0.35 ? 0xf59e0b : 0x94a3b8;
+      s.mat.color.setHex(col);
+      s.mat.emissive.setHex(col);
+      s.mat.emissiveIntensity = strength > 0.35 ? 0.65 : 0.05;
+      s.mat.opacity = 0.14 + strength * 0.78;
     });
 
     return { bestObj: OUTPUT_OBJECTS[bestIdx], probs: outputNodes.map((o) => Math.round(o.activation * 100)) };
@@ -501,12 +510,12 @@ export function mountAiWorld(container) {
   table.receiveShadow = true;
   robotRoot.add(table);
 
-  // Cute friendly 3D Robo-Bot
+  // Cute friendly 3D Robo-Bot (Ceramic Clearcoat + Holographic Scanner)
   const robo = new THREE.Group();
   robo.position.set(0, 0.25, -0.75);
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
-  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: 0.35 });
-  const visorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.2 });
+  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+  const coralMat = new THREE.MeshPhysicalMaterial({ color: 0xff6b4a, roughness: 0.24, clearcoat: 0.65 });
+  const visorMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1224, roughness: 0.06, metalness: 0.3, clearcoat: 1.0 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 0.65, 16, 28), whiteMat);
@@ -570,13 +579,25 @@ export function mountAiWorld(container) {
   const recycleBin = makeBin(-2.4, 0x2589f5);
   const compostBin = makeBin(2.4, 0x18a96b);
 
-  // Center Conveyor / Scanning Pad
+  // Center Conveyor / Scanning Pad + Holographic Scan Cone
   const scanPad = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.75, 0.82, 0.14, 32),
-    new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.25 })
+    new THREE.CylinderGeometry(0.76, 0.84, 0.14, 40),
+    new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.32, clearcoat: 0.8 })
   );
   scanPad.position.set(0, -0.96, 0.85);
-  robotRoot.add(scanPad);
+  const scanBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.52, 0.72, 1.05, 32, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  scanBeam.position.set(0, -0.4, 0.85);
+  robotRoot.add(scanPad, scanBeam);
 
   const itemHolder = new THREE.Group();
   robotRoot.add(itemHolder);
@@ -774,15 +795,16 @@ export function mountAiWorld(container) {
     if (!paused) {
       if (mode !== 'robot') {
         netRoot.rotation.y = Math.sin(elapsed * 0.45) * 0.18;
-        // Animate golden signal pulses flying along active synapses
+        // Animate golden signal pulses flying smoothly along curved 3D fiber-optic synapses
         signalPulses.forEach((p) => {
           const active = p.fromNode.activation > 0.35;
           p.mesh.visible = active;
           if (active) {
             p.phase = (p.phase + dt * p.speed) % 1;
-            p.mesh.position.lerpVectors(p.fromNode.pos, p.toNode.pos, p.phase);
+            p.curve.getPoint(p.phase, p.mesh.position);
           }
         });
+        aiMotes.rotation.y += dt * 0.04;
       } else {
         // Animate Robo-Bot breathing, antenna spin, eye blink, and item sorting arc
         robo.position.y = 0.25 + Math.sin(elapsed * 2.4) * 0.05;

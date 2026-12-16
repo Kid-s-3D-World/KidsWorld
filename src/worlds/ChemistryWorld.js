@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { state, recordDiscovery } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport } from '../core/three-utils.js';
+import {
+  WorldViewport,
+  createAmbientMotes,
+  createStudioPedestal,
+} from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const ATOM_COLORS = {
@@ -271,9 +275,12 @@ export function mountChemistryWorld(container) {
   const moleculeRoot = new THREE.Group();
   const macroRoot = new THREE.Group();
   const statesRoot = new THREE.Group();
-  viewport.scene.add(moleculeRoot, macroRoot, statesRoot);
+  const labPedestal = createStudioPedestal(2.35, { topColor: 0xf4fbfa, rimColor: 0x0ea5a4 });
+  labPedestal.position.y = -2.15;
+  const chemMotes = createAmbientMotes(36, { x: 4.4, y: 3.0, z: 4.4 }, ['#2dd4bf', '#38bdf8', '#ffffff'], 0.13);
+  viewport.scene.add(labPedestal, chemMotes, moleculeRoot, macroRoot, statesRoot);
 
-  // Build helper for cylinder bond between two 3D points
+  // Build helper for brushed metallic cylinder bond between two 3D points
   function addBond(parent, p1, p2, isDouble = false) {
     const v1 = new THREE.Vector3(...p1);
     const v2 = new THREE.Vector3(...p2);
@@ -284,7 +291,7 @@ export function mountChemistryWorld(container) {
       new THREE.Vector3(0, 1, 0),
       dir.clone().normalize()
     );
-    const mat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.15 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.65 });
 
     const offsets = isDouble ? [-0.09, 0.09] : [0];
     offsets.forEach((off) => {
@@ -303,25 +310,28 @@ export function mountChemistryWorld(container) {
     while (macroRoot.children.length) macroRoot.remove(macroRoot.children[0]);
     currentAtomAnchors = [];
 
-    // 1. Everyday Macro Object
+    // 1. Everyday Macro Object (Physical Glass, Refractive Crystal, Sparkling Water)
     if (sub.id === 'water') {
       const glass = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.15, 0.95, 2.1, 32, 1, true),
-        new THREE.MeshStandardMaterial({
+        new THREE.CylinderGeometry(1.15, 0.95, 2.1, 48, 1, true),
+        new THREE.MeshPhysicalMaterial({
           color: 0xe0f2fe,
           transparent: true,
-          opacity: 0.4,
-          roughness: 0.1,
+          opacity: 0.36,
+          roughness: 0.05,
+          clearcoat: 1.0,
+          ior: 1.5,
           side: THREE.DoubleSide,
         })
       );
       const waterFill = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.06, 0.9, 1.45, 32),
-        new THREE.MeshStandardMaterial({
+        new THREE.CylinderGeometry(1.06, 0.9, 1.45, 48),
+        new THREE.MeshPhysicalMaterial({
           color: 0x38bdf8,
           transparent: true,
-          opacity: 0.78,
-          roughness: 0.15,
+          opacity: 0.82,
+          roughness: 0.08,
+          clearcoat: 1.0,
         })
       );
       waterFill.position.y = -0.25;
@@ -329,32 +339,35 @@ export function mountChemistryWorld(container) {
     } else if (sub.id === 'salt') {
       const cube = new THREE.Mesh(
         new THREE.BoxGeometry(1.75, 1.75, 1.75),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.05 })
+        new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.14, clearcoat: 0.9, clearcoatRoughness: 0.1 })
       );
       cube.rotation.set(0.35, 0.5, 0);
       macroRoot.add(cube);
     } else if (sub.id === 'diamond') {
       const gem = new THREE.Mesh(
-        new THREE.OctahedronGeometry(1.35, 0),
-        new THREE.MeshStandardMaterial({
-          color: 0x7dd3fc,
-          roughness: 0.08,
-          metalness: 0.35,
-          transparent: true,
-          opacity: 0.88,
+        new THREE.OctahedronGeometry(1.38, 0),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xbae6fd,
+          roughness: 0.04,
+          metalness: 0.15,
+          clearcoat: 1.0,
+          transmission: 0.68,
+          ior: 2.4,
+          thickness: 1.4,
         })
       );
       macroRoot.add(gem);
     } else {
-      // Translucent gas/bubble cluster
+      // Translucent iridescent gas/bubble cluster
       for (let i = 0; i < 7; i++) {
         const bubble = new THREE.Mesh(
-          new THREE.SphereGeometry(0.42 + (i % 3) * 0.18, 24, 24),
-          new THREE.MeshStandardMaterial({
+          new THREE.SphereGeometry(0.42 + (i % 3) * 0.18, 32, 32),
+          new THREE.MeshPhysicalMaterial({
             color: new THREE.Color(sub.color),
             transparent: true,
-            opacity: 0.55,
-            roughness: 0.12,
+            opacity: 0.62,
+            roughness: 0.08,
+            clearcoat: 1.0,
           })
         );
         const angle = (i / 7) * Math.PI * 2;
@@ -415,8 +428,14 @@ export function mountChemistryWorld(container) {
       const meshes = sub.atoms.map((atom, idx) => {
         const info = ATOM_COLORS[atom.el];
         const sphere = new THREE.Mesh(
-          new THREE.SphereGeometry(info.r, 32, 32),
-          new THREE.MeshStandardMaterial({ color: info.color, roughness: 0.28, metalness: 0.08 })
+          new THREE.SphereGeometry(info.r, 36, 36),
+          new THREE.MeshPhysicalMaterial({
+            color: info.color,
+            roughness: 0.16,
+            metalness: 0.06,
+            clearcoat: 0.95,
+            clearcoatRoughness: 0.1,
+          })
         );
         sphere.position.set(...atom.pos);
         moleculeRoot.add(sphere);
@@ -465,7 +484,11 @@ export function mountChemistryWorld(container) {
   statesRoot.add(chamberBox, chamberEdges);
 
   const particles = [];
-  const particleMat = new THREE.MeshStandardMaterial({ color: 0x2589f5, roughness: 0.25 });
+  const particleMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2589f5,
+    roughness: 0.14,
+    clearcoat: 0.95,
+  });
   for (let i = 0; i < 27; i++) {
     const gx = (i % 3) - 1;
     const gy = Math.floor(i / 3) % 3 - 1;

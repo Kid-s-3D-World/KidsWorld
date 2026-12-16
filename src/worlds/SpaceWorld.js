@@ -7,8 +7,12 @@ import {
   WorldViewport,
   createPlanetTexture,
   createEarthTexture,
+  createEarthRoughnessTexture,
   createCloudTexture,
   createStarfield,
+  createSaturnRingTexture,
+  createRadialRingGeometry,
+  createFresnelGlowMesh,
 } from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
@@ -362,6 +366,7 @@ export function mountSpaceWorld(container) {
     target: [0, 0, 0],
     minDistance: 3,
     maxDistance: 85,
+    envIntensity: 0.34,
   });
 
   const solarGroup = new THREE.Group();
@@ -389,67 +394,76 @@ export function mountSpaceWorld(container) {
     if (body.isEarth) {
       const earthGrp = new THREE.Group();
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(body.radius, 36, 36),
-        new THREE.MeshStandardMaterial({ map: createEarthTexture(), roughness: 0.65 })
+        new THREE.SphereGeometry(body.radius, 48, 48),
+        new THREE.MeshStandardMaterial({
+          map: createEarthTexture(),
+          roughnessMap: createEarthRoughnessTexture(),
+          roughness: 0.9,
+          metalness: 0.08,
+        })
       );
       const clouds = new THREE.Mesh(
-        new THREE.SphereGeometry(body.radius * 1.03, 28, 28),
+        new THREE.SphereGeometry(body.radius * 1.03, 36, 36),
         new THREE.MeshStandardMaterial({
           map: createCloudTexture(),
           transparent: true,
-          opacity: 0.65,
+          opacity: 0.68,
           depthWrite: false,
         })
       );
-      // Orbiting Moon
+      const atmo = createFresnelGlowMesh(body.radius * 1.11, 0x38bdf8, 0.9, 3.0);
+      // Orbiting Cratered Moon
       const moonPivot = new THREE.Group();
       const moon = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+        new THREE.SphereGeometry(0.2, 24, 24),
+        new THREE.MeshStandardMaterial({
+          map: createPlanetTexture(['#e2e8f0', '#cbd5e1', '#94a3b8'], 'cratered'),
+          roughness: 0.88,
+        })
       );
       moon.position.x = 1.45;
       moonPivot.add(moon);
-      earthGrp.add(sphere, clouds, moonPivot);
+      earthGrp.add(sphere, clouds, atmo, moonPivot);
       earthGrp.userData.moonPivot = moonPivot;
       earthGrp.userData.clouds = clouds;
       mesh = earthGrp;
     } else if (body.id === 'sun') {
       const sunGrp = new THREE.Group();
       const core = new THREE.Mesh(
-        new THREE.SphereGeometry(body.radius, 42, 42),
+        new THREE.SphereGeometry(body.radius, 56, 56),
         new THREE.MeshBasicMaterial({ map: createPlanetTexture(body.palette, 'sun') })
       );
-      const glow = new THREE.Mesh(
-        new THREE.SphereGeometry(body.radius * 1.18, 32, 32),
-        new THREE.MeshBasicMaterial({
-          color: 0xffb703,
-          transparent: true,
-          opacity: 0.22,
-          side: THREE.BackSide,
-        })
-      );
-      sunGrp.add(core, glow);
+      const innerCorona = createFresnelGlowMesh(body.radius * 1.14, 0xffd166, 1.15, 2.1);
+      const outerCorona = createFresnelGlowMesh(body.radius * 1.38, 0xfb8500, 0.68, 3.2);
+      sunGrp.add(core, innerCorona, outerCorona);
       mesh = sunGrp;
     } else {
       const planetGrp = new THREE.Group();
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(body.radius, 34, 34),
+        new THREE.SphereGeometry(body.radius, 44, 44),
         new THREE.MeshStandardMaterial({
           map: createPlanetTexture(body.palette, body.style),
-          roughness: 0.72,
+          roughness: 0.68,
+          metalness: 0.04,
         })
       );
       planetGrp.add(sphere);
 
+      // Subtle atmospheric Fresnel glow for gas/ice giants & Venus
+      if (['venus', 'jupiter', 'saturn', 'uranus', 'neptune'].includes(body.id)) {
+        const atmoCol = new THREE.Color(body.color).getHex();
+        planetGrp.add(createFresnelGlowMesh(body.radius * 1.09, atmoCol, 0.55, 3.2));
+      }
+
       if (body.hasRings) {
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(body.radius * 1.38, body.radius * 2.25, 64),
+          createRadialRingGeometry(body.radius * 1.32, body.radius * 2.38, 108),
           new THREE.MeshStandardMaterial({
-            color: 0xf2d49b,
+            map: createSaturnRingTexture(),
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.84,
-            roughness: 0.65,
+            opacity: 0.96,
+            roughness: 0.55,
           })
         );
         ring.rotation.x = Math.PI / 2 - 0.42;
@@ -457,12 +471,12 @@ export function mountSpaceWorld(container) {
       }
       if (body.hasVerticalRing) {
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(body.radius * 1.35, body.radius * 1.65, 48),
+          createRadialRingGeometry(body.radius * 1.32, body.radius * 1.72, 72),
           new THREE.MeshBasicMaterial({
             color: 0xbaf3ff,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.45,
+            opacity: 0.42,
           })
         );
         ring.rotation.y = Math.PI / 2;
@@ -493,22 +507,23 @@ export function mountSpaceWorld(container) {
     planetRefs.set(body.id, { body, pivot, mesh });
   });
 
-  // Asteroid belt between Mars (12.2) and Jupiter (16.8)
-  const beltGeo = new THREE.BufferGeometry();
-  const beltCount = 340;
-  const beltPos = new Float32Array(beltCount * 3);
+  // Sculpted 3D Instanced Asteroid Belt between Mars (12.2) and Jupiter (16.8)
+  const beltCount = 260;
+  const rockGeo = new THREE.DodecahedronGeometry(0.11, 0);
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0xb8c2d1, roughness: 0.85, metalness: 0.12 });
+  const belt = new THREE.InstancedMesh(rockGeo, rockMat, beltCount);
+  const dummy = new THREE.Object3D();
   for (let i = 0; i < beltCount; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const r = 13.7 + Math.random() * 1.4;
-    beltPos[i * 3] = Math.cos(angle) * r;
-    beltPos[i * 3 + 1] = (Math.random() - 0.5) * 0.45;
-    beltPos[i * 3 + 2] = Math.sin(angle) * r;
+    const r = 13.6 + Math.random() * 1.65;
+    dummy.position.set(Math.cos(angle) * r, (Math.random() - 0.5) * 0.65, Math.sin(angle) * r);
+    dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    const sc = 0.45 + Math.random() * 1.15;
+    dummy.scale.set(sc, sc * (0.65 + Math.random() * 0.5), sc * (0.7 + Math.random() * 0.5));
+    dummy.updateMatrix();
+    belt.setMatrixAt(i, dummy.matrix);
   }
-  beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
-  const belt = new THREE.Points(
-    beltGeo,
-    new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.14, transparent: true, opacity: 0.65 })
-  );
+  belt.instanceMatrix.needsUpdate = true;
   solarGroup.add(belt);
 
   // Build Day & Night Close-Up Earth Group
@@ -517,36 +532,45 @@ export function mountSpaceWorld(container) {
   dayNightGroup.add(dnTiltGroup);
 
   const dnEarth = new THREE.Mesh(
-    new THREE.SphereGeometry(2.8, 56, 56),
-    new THREE.MeshStandardMaterial({ map: createEarthTexture(), roughness: 0.68, metalness: 0.05 })
+    new THREE.SphereGeometry(2.8, 64, 64),
+    new THREE.MeshStandardMaterial({
+      map: createEarthTexture(),
+      roughnessMap: createEarthRoughnessTexture(),
+      roughness: 0.9,
+      metalness: 0.08,
+    })
   );
   const dnClouds = new THREE.Mesh(
-    new THREE.SphereGeometry(2.86, 42, 42),
+    new THREE.SphereGeometry(2.86, 48, 48),
     new THREE.MeshStandardMaterial({
       map: createCloudTexture(),
       transparent: true,
-      opacity: 0.6,
+      opacity: 0.64,
       depthWrite: false,
     })
   );
+  const dnAtmo = createFresnelGlowMesh(3.04, 0x38bdf8, 0.82, 3.0);
   // Axis rod & Equator ring
   const axisRod = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.035, 0.035, 7.2, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    new THREE.CylinderGeometry(0.038, 0.038, 7.3, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.78, roughness: 0.22 })
   );
   const equator = new THREE.Mesh(
-    new THREE.TorusGeometry(2.92, 0.025, 12, 96),
+    new THREE.TorusGeometry(2.94, 0.025, 14, 108),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
   );
   equator.rotation.x = Math.PI / 2;
-  // Bright Sun sphere on the right
+  // Bright Sun sphere + corona on the right
+  const dnSunGrp = new THREE.Group();
   const dnSun = new THREE.Mesh(
-    new THREE.SphereGeometry(0.95, 28, 28),
-    new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    new THREE.SphereGeometry(0.95, 36, 36),
+    new THREE.MeshBasicMaterial({ map: createPlanetTexture(['#fff3b0', '#ffbe0b', '#fb8500'], 'sun') })
   );
-  dnSun.position.set(8.2, 1.2, 1.8);
-  dnTiltGroup.add(dnEarth, dnClouds, axisRod, equator);
-  dayNightGroup.add(dnSun);
+  const dnSunGlow = createFresnelGlowMesh(1.28, 0xffb703, 0.95, 2.2);
+  dnSunGrp.add(dnSun, dnSunGlow);
+  dnSunGrp.position.set(8.2, 1.2, 1.8);
+  dnTiltGroup.add(dnEarth, dnClouds, dnAtmo, axisRod, equator);
+  dayNightGroup.add(dnSunGrp);
 
   function selectBody(id, fly = true) {
     const ref = planetRefs.get(id);

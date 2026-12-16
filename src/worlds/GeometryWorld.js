@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { state, recordDiscovery } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport, createWoodTexture } from '../core/three-utils.js';
+import { WorldViewport, createWoodTexture, createContactShadow, createAmbientMotes } from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const SOLIDS = [
@@ -256,14 +256,24 @@ export function mountGeometryWorld(container) {
   fill.position.set(-6, 3, -5);
   viewport.scene.add(hemi, sun, fill);
 
-  // Subtle sunlit wooden studio pedestal table
+  // Subtle sunlit wooden studio pedestal table with brushed brass museum trim
+  const woodTex = createWoodTexture();
   const table = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.6, 4.8, 0.28, 48),
-    new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.78 })
+    new THREE.CylinderGeometry(4.6, 4.8, 0.28, 64),
+    new THREE.MeshPhysicalMaterial({ map: woodTex, roughness: 0.55, clearcoat: 0.35 })
   );
   table.position.y = -1.78;
   table.receiveShadow = true;
-  viewport.scene.add(table);
+  const brassTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(4.62, 0.035, 14, 96),
+    new THREE.MeshStandardMaterial({ color: 0xe8b959, metalness: 0.86, roughness: 0.22 })
+  );
+  brassTrim.rotation.x = Math.PI / 2;
+  brassTrim.position.y = -1.65;
+  const tableShadow = createContactShadow(2.4, 0.2);
+  tableShadow.position.y = -1.63;
+  const geoMotes = createAmbientMotes(26, { x: 4.5, y: 3.0, z: 4.5 }, ['#fde68a', '#ff8c6b', '#93c5fd'], 0.12);
+  viewport.scene.add(table, brassTrim, tableShadow, geoMotes);
 
   const solidRoot = new THREE.Group();
   const netRoot = new THREE.Group();
@@ -285,12 +295,15 @@ export function mountGeometryWorld(container) {
   function buildSolidMesh(solid) {
     while (solidRoot.children.length) solidRoot.remove(solidRoot.children[0]);
     const geo = solid.buildGeo();
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(solid.color),
-      roughness: 0.42,
+      map: xrayMode ? null : woodTex,
+      roughness: xrayMode ? 0.15 : 0.3,
       metalness: 0.04,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.16,
       transparent: xrayMode,
-      opacity: xrayMode ? 0.36 : 1,
+      opacity: xrayMode ? 0.34 : 1,
       side: xrayMode ? THREE.DoubleSide : THREE.FrontSide,
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -310,12 +323,13 @@ export function mountGeometryWorld(container) {
         solid.id === 'cone'
           ? [new THREE.Vector3(0, 2.45 / 2, 0)]
           : getUniqueVertices(geo, 0.12);
-      const pinGeo = new THREE.SphereGeometry(0.11, 16, 16);
+      const pinGeo = new THREE.SphereGeometry(0.115, 22, 22);
       const pinMat = new THREE.MeshStandardMaterial({
         color: 0xffd166,
         emissive: 0xf59e0b,
-        emissiveIntensity: 0.25,
-        roughness: 0.25,
+        emissiveIntensity: 0.28,
+        metalness: 0.82,
+        roughness: 0.2,
       });
       verts.forEach((v) => {
         const pin = new THREE.Mesh(pinGeo, pinMat);
@@ -334,7 +348,7 @@ export function mountGeometryWorld(container) {
     const grp = new THREE.Group();
     const panel = new THREE.Mesh(
       new THREE.BoxGeometry(S - 0.04, T, S - 0.04),
-      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 })
+      new THREE.MeshPhysicalMaterial({ color: colorHex, map: woodTex, roughness: 0.32, clearcoat: 0.7 })
     );
     panel.position.set(offsetX, 0, offsetZ);
     panel.castShadow = true;

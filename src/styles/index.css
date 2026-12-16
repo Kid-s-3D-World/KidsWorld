@@ -2202,3 +2202,294 @@ h1, h2, h3, h4 {
     display: none;
   }
 }
+
+/* ==========================================================================
+   V3 Museum Elegance Upgrade: Dynamic 3D Hero Moods, 3D Tilt Cards & Glass HUD
+   ========================================================================== */
+
+body {
+  background-image:
+    radial-gradient(circle at 10% 6%, rgba(255, 214, 153, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 90% 10%, rgba(147, 197, 253, 0.25) 0%, transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(167, 243, 208, 0.16) 0%, transparent 40%);
+}
+
+.hero-section {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 250, 244, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 24px 60px rgba(26, 37, 56, 0.09),
+    0 4px 14px rgba(26, 37, 56, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.hero-kicker {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--sky-soft);
+  border: 1px solid rgba(37, 137, 245, 0.16);
+  font-size: 0.79rem;
+}
+
+.kicker-spark {
+  color: var(--amber-deep);
+  font-size: 0.9rem;
+}
+
+/* Dynamic 3D Hero Stage Lighting Moods */
+.hero-stage-shell {
+  min-height: 446px;
+  transition: background 0.55s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 14px 34px rgba(26, 37, 56, 0.09);
+}
+
+.hero-canvas-mount {
+  height: 446px;
+}
+
+.hero-stage-shell.mood-ai {
+  background: radial-gradient(circle at 50% 34%, #f4fbff 0%, #dff1ff 54%, #fef3e4 100%);
+  border-color: rgba(37, 137, 245, 0.18);
+}
+
+.hero-stage-shell.mood-earth {
+  background: radial-gradient(circle at 50% 34%, #eef7ff 0%, #c8e5ff 56%, #a6d1fb 100%);
+  border-color: rgba(37, 137, 245, 0.24);
+}
+
+.hero-stage-shell.mood-space {
+  background: radial-gradient(circle at 50% 38%, #16294f 0%, #091229 62%, #040814 100%);
+  border-color: rgba(147, 197, 253, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 40px rgba(7, 13, 29, 0.34);
+}
+
+.hero-stage-shell.mood-dino {
+  background: radial-gradient(circle at 50% 26%, #fffbeb 0%, #ecfccb 56%, #d9f99d 100%);
+  border-color: rgba(101, 163, 13, 0.22);
+}
+
+.hero-stage-shell.mood-atoms {
+  background: radial-gradient(circle at 50% 30%, #f0fdfa 0%, #d5f5ef 58%, #bdebe4 100%);
+  border-color: rgba(14, 165, 164, 0.22);
+}
+
+.hero-stage-shell.mood-shapes {
+  background: radial-gradient(circle at 50% 34%, #fef9f1 0%, #f5e8d4 60%, #ead5b9 100%);
+  border-color: rgba(217, 119, 6, 0.2);
+}
+
+.hero-stage-top {
+  position: absolute;
+  inset: 14px 14px auto 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hero-live-pill,
+.hero-jump-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  transition: transform 0.18s var(--ease-spring), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-jump-pill:hover {
+  transform: translateY(-1px);
+  background: var(--coral);
+  color: #ffffff;
+  border-color: var(--coral-deep);
+  box-shadow: 0 8px 20px rgba(217, 75, 43, 0.28);
+}
+
+.mood-space .hero-live-pill,
+.mood-space .hero-jump-pill,
+.mood-space .hero-stage-hint,
+.mood-space .hero-stage-switcher {
+  background: rgba(15, 27, 51, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+.mood-space .hero-preview-tab {
+  color: rgba(248, 250, 252, 0.75);
+}
+
+.mood-space .hero-preview-tab.is-active {
+  background: #38bdf8;
+  color: #081226;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 0 0 rgba(24, 169, 107, 0.6);
+  animation: livePulse 2.2s infinite;
+  flex-shrink: 0;
+}
+
+.world-card-badge.is-new .live-dot {
+  background: #fef08a;
+  box-shadow: 0 0 0 0 rgba(254, 240, 138, 0.65);
+}
+
+@keyframes livePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(24, 169, 107, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(24, 169, 107, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(24, 169, 107, 0);
+  }
+}
+
+.hero-stage-hud {
+  flex-wrap: wrap;
+}
+
+.hero-stage-switcher {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hero-preview-tab {
+  padding: 6px 11px;
+}
+
+/* Symmetrical 4x2 Museum Gallery Grid for All 8 3D Worlds on Wide Desktop */
+@media (min-width: 1180px) {
+  .worlds-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .world-card-body {
+    padding: 17px 18px 18px;
+  }
+
+  .world-card-title {
+    font-size: 1.18rem;
+  }
+}
+
+/* Interactive 3D Perspective Tilt + Specular Light Sheen on World Cards */
+.world-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  background: linear-gradient(180deg, #ffffff 0%, #fdfbf7 100%);
+  border: 1px solid rgba(26, 37, 56, 0.08);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.world-card:hover {
+  border-color: rgba(37, 137, 245, 0.28);
+  box-shadow:
+    0 22px 46px rgba(26, 37, 56, 0.13),
+    0 6px 16px rgba(37, 137, 245, 0.08);
+}
+
+.world-card-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.42),
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.world-card:hover .world-card-sheen {
+  opacity: 1;
+}
+
+.world-card-meter {
+  height: 5px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--bg-warm);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.world-card-meter-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--sky) 0%, var(--emerald) 100%);
+  transition: width 0.5s var(--ease-spring);
+}
+
+.world-card-3d-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+}
+
+/* Polished Studio Glass Controls */
+.stage-prompt-pill,
+.dock-bar,
+.slider-dock-card,
+.cam-tool-btn {
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.theme-space .stage-prompt-pill,
+.theme-space .dock-bar,
+.theme-space .slider-dock-card,
+.theme-space .cam-tool-btn {
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.quest-banner {
+  background: linear-gradient(135deg, #ffffff 0%, #fffaf0 100%);
+  box-shadow:
+    0 12px 30px rgba(245, 166, 35, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.pillar-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaf6 100%);
+  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease;
+}
+
+.pillar-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}

@@ -3,7 +3,12 @@ import * as THREE from 'three';
 import { state, recordDiscovery } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport } from '../core/three-utils.js';
+import {
+  WorldViewport,
+  createFresnelGlowMesh,
+  createStudioPedestal,
+  createAmbientMotes,
+} from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const ORGANS = [
@@ -277,16 +282,19 @@ export function mountBiologyWorld(container) {
 
   const bodyRoot = new THREE.Group();
   const plantRoot = new THREE.Group();
-  viewport.scene.add(bodyRoot, plantRoot);
+  const bioMotes = createAmbientMotes(34, { x: 3.8, y: 3.0, z: 3.8 }, ['#86efac', '#fde047', '#ffffff', '#67e8f9'], 0.13);
+  viewport.scene.add(bodyRoot, plantRoot, bioMotes);
 
   // =========================================================================
-  // 1. Stylized Friendly Translucent 3D Human Body + Animated Organs
+  // 1. Stylized Friendly Translucent Medical-Glass 3D Human Body + Animated Organs
   // =========================================================================
-  const shellMat = new THREE.MeshStandardMaterial({
-    color: 0xe2f1f8,
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdff2fc,
     transparent: true,
-    opacity: 0.32,
-    roughness: 0.25,
+    opacity: 0.28,
+    roughness: 0.12,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.1,
     depthWrite: false,
   });
 
@@ -305,10 +313,7 @@ export function mountBiologyWorld(container) {
   armR.position.x = 1.05;
   armR.rotation.z = -0.14;
 
-  const baseDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.4, 1.5, 0.16, 36),
-    new THREE.MeshStandardMaterial({ color: 0xe9e2d3, roughness: 0.75 })
-  );
+  const baseDisc = createStudioPedestal(1.55, { topColor: 0xfaf7f0, rimColor: 0x18a96b, height: 0.18 });
   baseDisc.position.y = -1.18;
   bodyRoot.add(headShell, neckShell, torsoShell, armL, armR, baseDisc);
 
@@ -329,7 +334,7 @@ export function mountBiologyWorld(container) {
 
   // Brain
   const brainGrp = new THREE.Group();
-  const brainMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+  const brainMat = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.28, clearcoat: 0.65 });
   const lobeL = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 24), brainMat);
   lobeL.scale.set(0.85, 0.9, 1.15);
   lobeL.position.set(-0.14, 0, 0);
@@ -343,7 +348,7 @@ export function mountBiologyWorld(container) {
 
   // Lungs
   const lungsGrp = new THREE.Group();
-  const lungMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.45 });
+  const lungMat = new THREE.MeshPhysicalMaterial({ color: 0x14b8a6, roughness: 0.28, clearcoat: 0.6 });
   const lungL = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.48, 12, 20), lungMat);
   lungL.position.set(-0.34, 0, -0.02);
   lungL.rotation.z = 0.12;
@@ -361,21 +366,23 @@ export function mountBiologyWorld(container) {
   bodyRoot.add(lungsGrp);
   organMeshes.set('lungs', lungsGrp);
 
-  // Heart (Sculpted friendly 3D heart slightly left of center)
+  // Heart (Sculpted friendly 3D heart slightly left of center + subtle Fresnel pulse halo)
   const heartGrp = new THREE.Group();
-  const heartMat = new THREE.MeshStandardMaterial({
+  const heartMat = new THREE.MeshPhysicalMaterial({
     color: 0xef4444,
-    roughness: 0.32,
+    roughness: 0.18,
+    clearcoat: 0.9,
     emissive: 0x991b1b,
-    emissiveIntensity: 0.15,
+    emissiveIntensity: 0.22,
   });
-  const hMain = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 24), heartMat);
+  const hMain = new THREE.Mesh(new THREE.SphereGeometry(0.21, 28, 28), heartMat);
   hMain.scale.set(0.95, 1.18, 0.88);
-  const hTop = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), heartMat);
+  const hTop = new THREE.Mesh(new THREE.SphereGeometry(0.14, 22, 22), heartMat);
   hTop.position.set(-0.08, 0.12, 0);
-  const aorta = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.04, 10, 20, Math.PI), heartMat);
+  const aorta = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.04, 12, 24, Math.PI), heartMat);
   aorta.position.set(0.02, 0.22, 0);
-  heartGrp.add(hMain, hTop, aorta);
+  const heartHalo = createFresnelGlowMesh(0.32, 0xf87171, 0.55, 2.5);
+  heartGrp.add(hMain, hTop, aorta, heartHalo);
   heartGrp.position.set(0.14, 0.76, 0.2);
   heartGrp.rotation.z = -0.22;
   heartGrp.userData.pickId = 'heart';
@@ -405,14 +412,15 @@ export function mountBiologyWorld(container) {
   // =========================================================================
   const plantMeshes = new Map();
 
-  // Clear Glass Pot + Soil
+  // Clear Glass Terrarium Pot + Soil
   const potGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.15, 0.85, 1.35, 32, 1, true),
-    new THREE.MeshStandardMaterial({
+    new THREE.CylinderGeometry(1.15, 0.85, 1.35, 44, 1, true),
+    new THREE.MeshPhysicalMaterial({
       color: 0xe0f2fe,
       transparent: true,
-      opacity: 0.32,
-      roughness: 0.1,
+      opacity: 0.34,
+      roughness: 0.06,
+      clearcoat: 1.0,
       side: THREE.DoubleSide,
     })
   );
@@ -510,13 +518,15 @@ export function mountBiologyWorld(container) {
     droplets.push(drop);
   }
 
-  // Cheerful mini sun in upper right corner of plant scene
+  // Cheerful glowing mini sun + Fresnel solar corona in upper right corner of plant scene
   const miniSun = new THREE.Mesh(
-    new THREE.SphereGeometry(0.44, 24, 24),
+    new THREE.SphereGeometry(0.44, 28, 28),
     new THREE.MeshBasicMaterial({ color: 0xffd166 })
   );
   miniSun.position.set(2.3, 2.55, -0.5);
-  plantRoot.add(miniSun);
+  const miniSunGlow = createFresnelGlowMesh(0.68, 0xfbbf24, 0.85, 2.2);
+  miniSunGlow.position.copy(miniSun.position);
+  plantRoot.add(miniSun, miniSunGlow);
 
   function selectOrgan(id, fly = true) {
     const organ = ORGANS.find((o) => o.id === id) || ORGANS[0];

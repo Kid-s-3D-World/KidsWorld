@@ -3,7 +3,12 @@ import * as THREE from 'three';
 import { state, recordDiscovery, awardQuizStar } from '../core/state.js';
 import { playChime } from '../core/speech.js';
 import { t } from '../data/i18n.js';
-import { WorldViewport, createWoodTexture } from '../core/three-utils.js';
+import {
+  WorldViewport,
+  createWoodTexture,
+  createContactShadow,
+  createAmbientMotes,
+} from '../core/three-utils.js';
 import { createStudioShell, renderInspectorCard, renderQuizDrawer } from '../components/StudioLayout.js';
 
 const MAGNET_ITEMS = [
@@ -160,40 +165,62 @@ export function mountPhysicsMathsWorld(container) {
   sun.castShadow = true;
   viewport.scene.add(hemi, sun);
 
-  // Sunlit Birchwood Workbench
+  // Sunlit Birchwood Workbench with Glossy Clearcoat & Contact Shadow
+  const woodTex = createWoodTexture();
   const bench = new THREE.Mesh(
     new THREE.BoxGeometry(7.6, 0.36, 4.6),
-    new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.72 })
+    new THREE.MeshPhysicalMaterial({ map: woodTex, roughness: 0.52, clearcoat: 0.32 })
   );
   bench.position.y = -1.12;
   bench.receiveShadow = true;
-  viewport.scene.add(bench);
+  const benchShadow = createContactShadow(4.8, 0.16);
+  benchShadow.position.y = -1.32;
+  const physMotes = createAmbientMotes(26, { x: 4.5, y: 2.8, z: 3.5 }, ['#fbbf24', '#38bdf8', '#ff6b4a'], 0.12);
+  viewport.scene.add(bench, benchShadow, physMotes);
 
   const magnetRoot = new THREE.Group();
   const blocksRoot = new THREE.Group();
   viewport.scene.add(magnetRoot, blocksRoot);
 
   // =========================================================================
-  // 1. 3D Horseshoe Magnet + 8 Handcrafted Labeled Objects
+  // 1. 3D Horseshoe Magnet + Glowing Magnetic Field Arcs + 8 Labeled Objects
   // =========================================================================
   const magnetGroup = new THREE.Group();
-  const redMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.3, metalness: 0.2 });
-  const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.2 });
-  const tipMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.75 });
+  const redMat = new THREE.MeshPhysicalMaterial({ color: 0xe63946, roughness: 0.18, metalness: 0.25, clearcoat: 0.9 });
+  const blueMat = new THREE.MeshPhysicalMaterial({ color: 0x2563eb, roughness: 0.18, metalness: 0.25, clearcoat: 0.9 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.9 });
 
   // U-arch split red (North) / blue (South)
-  const archRed = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 14, 24, Math.PI / 2), redMat);
+  const archRed = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 20, 32, Math.PI / 2), redMat);
   archRed.rotation.z = Math.PI / 2;
-  const archBlue = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 14, 24, Math.PI / 2), blueMat);
-  const legRed = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 16), redMat);
+  const archBlue = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 20, 32, Math.PI / 2), blueMat);
+  const legRed = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 20), redMat);
   legRed.position.set(-0.45, -0.26, 0);
-  const legBlue = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 16), blueMat);
+  const legBlue = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 20), blueMat);
   legBlue.position.set(0.45, -0.26, 0);
-  const tipRed = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.18, 16), tipMat);
+  const tipRed = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.18, 20), tipMat);
   tipRed.position.set(-0.45, -0.58, 0);
-  const tipBlue = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.18, 16), tipMat);
+  const tipBlue = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.18, 20), tipMat);
   tipBlue.position.set(0.45, -0.58, 0);
-  magnetGroup.add(archRed, archBlue, legRed, legBlue, tipRed, tipBlue);
+
+  // Glowing invisible-made-visible magnetic field rings radiating beneath the poles!
+  const fieldGroup = new THREE.Group();
+  fieldGroup.position.set(0, -0.68, 0);
+  const fieldRings = [0.36, 0.56, 0.78].map((r, idx) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.015, 10, 48),
+      new THREE.MeshBasicMaterial({
+        color: idx % 2 === 0 ? 0x38bdf8 : 0xfbbf24,
+        transparent: true,
+        opacity: 0.35,
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    fieldGroup.add(ring);
+    return ring;
+  });
+
+  magnetGroup.add(archRed, archBlue, legRed, legBlue, tipRed, tipBlue, fieldGroup);
   magnetGroup.position.set(0, 0.9, 0);
   magnetRoot.add(magnetGroup);
 
@@ -381,8 +408,8 @@ export function mountPhysicsMathsWorld(container) {
     const unitSize = 0.28;
     const gap = 0.04;
 
-    // Hundreds Flats (Emerald 5x5 visual slab representing 100, stacked neatly on left)
-    const hundredMat = new THREE.MeshStandardMaterial({ color: 0x18a96b, roughness: 0.42 });
+    // Hundreds Flats (Emerald clearcoated slab representing 100, stacked neatly on left)
+    const hundredMat = new THREE.MeshPhysicalMaterial({ color: 0x18a96b, roughness: 0.26, clearcoat: 0.72 });
     for (let h = 0; h < hundreds; h++) {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.24, 1.5), hundredMat);
       slab.position.set(-2.2, -0.82 + h * 0.28, 0);
@@ -394,8 +421,8 @@ export function mountPhysicsMathsWorld(container) {
       blocksRoot.add(slab, grid);
     }
 
-    // Tens Rods (Sky-blue tall rods of 10 in the middle)
-    const tenMat = new THREE.MeshStandardMaterial({ color: 0x2589f5, roughness: 0.38 });
+    // Tens Rods (Sky-blue tall clearcoated rods of 10 in the middle)
+    const tenMat = new THREE.MeshPhysicalMaterial({ color: 0x2589f5, roughness: 0.24, clearcoat: 0.75 });
     for (let i = 0; i < tens; i++) {
       const col = i % 3;
       const row = Math.floor(i / 3);
@@ -409,8 +436,8 @@ export function mountPhysicsMathsWorld(container) {
       blocksRoot.add(rod, edge);
     }
 
-    // Ones Unit Cubes (Coral cubes neatly arranged on right)
-    const oneMat = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: 0.38 });
+    // Ones Unit Cubes (Coral clearcoated cubes neatly arranged on right)
+    const oneMat = new THREE.MeshPhysicalMaterial({ color: 0xff6b4a, roughness: 0.24, clearcoat: 0.75 });
     for (let u = 0; u < ones; u++) {
       const col = u % 3;
       const row = Math.floor(u / 3);
@@ -557,9 +584,16 @@ export function mountPhysicsMathsWorld(container) {
 
   viewport.onUpdate = (dt, elapsed) => {
     if (mode === 'magnet' || (mode === 'quiz' && magnetRoot.visible)) {
-      // Smoothly move 3D horseshoe magnet toward chosen item
+      // Smoothly move 3D horseshoe magnet toward chosen item + animate magnetic field ripples
       magnetGroup.position.lerp(magnetTargetPos, Math.min(1, dt * 6.5));
       magnetGroup.rotation.z = Math.sin(elapsed * 2.5) * 0.05;
+      const isAttracting = Boolean(activeMagnetItem?.magnetic);
+      fieldRings.forEach((ring, idx) => {
+        const pulse = (elapsed * (isAttracting ? 1.8 : 0.7) + idx * 0.33) % 1;
+        ring.scale.setScalar(0.75 + pulse * 0.65);
+        ring.position.y = -pulse * 0.24;
+        ring.material.opacity = (1 - pulse) * (isAttracting ? 0.7 : 0.28);
+      });
 
       // Lift magnetic item right up onto the magnet poles, return others gently to bench
       MAGNET_ITEMS.forEach((item) => {
