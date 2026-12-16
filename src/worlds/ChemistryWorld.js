@@ -16,6 +16,7 @@ const ATOM_COLORS = {
   C: { color: 0x334155, r: 0.54, label: 'Carbon (C)' },
   Na: { color: 0x38bdf8, r: 0.44, label: 'Sodium (Na)' },
   Cl: { color: 0x22c55e, r: 0.52, label: 'Chlorine (Cl)' },
+  He: { color: 0xf472b6, r: 0.62, label: 'Helium (He)' },
 };
 
 const SUBSTANCES = [
@@ -183,6 +184,65 @@ const SUBSTANCES = [
       'Diamonds form 150 km beneath Earth’s surface under extreme pressure and rise upward inside ancient volcanic pipes.',
     ],
     isLattice: 'diamond',
+  },
+  {
+    id: 'helium',
+    name: 'Helium Balloon',
+    formula: 'He',
+    everyday: 'Floating Party Balloon',
+    color: '#f472b6',
+    stats: [
+      { label: 'Formula', value: 'He (Solo Atom!)' },
+      { label: 'Electrons', value: '2 Happy Electrons' },
+      { label: 'Weight', value: 'Super Light!' },
+      { label: 'Fun Fact', value: 'Floats Balloons!' },
+    ],
+    factsJunior: [
+      'Helium is a super-lightweight shy atom that likes to float all by itself instead of holding hands with other atoms!',
+      'Because Helium is much lighter than the air around us, party balloons filled with Helium zoom straight up to the ceiling!',
+      'Funny fact: Scientists first discovered Helium on the SUN before anyone ever found it on Earth!',
+    ],
+    factsExplorer: [
+      'Helium is a Noble Gas with a completely full outer shell of 2 electrons, so it almost never bonds with other elements.',
+      'It is the second most abundant element in the entire universe—formed inside stars like our Sun by fusing hydrogen.',
+      'Liquid helium is the coldest liquid used in science labs (-269 °C) and keeps giant MRI hospital magnets super-chilled!',
+    ],
+    atoms: [{ el: 'He', pos: [0, 0, 0] }],
+    bonds: [],
+  },
+  {
+    id: 'sugar',
+    name: 'Sweet Sugar',
+    formula: 'C₆H₁₂O₆',
+    everyday: 'Sparkling Candy Crystal',
+    color: '#fb923c',
+    stats: [
+      { label: 'Formula', value: 'C₆H₁₂O₆ (Glucose)' },
+      { label: 'Shape', value: '6-Atom Ring!' },
+      { label: 'Job', value: 'Brain & Body Fuel' },
+      { label: 'Taste', value: 'Yummy Sweet!' },
+    ],
+    factsJunior: [
+      'Sweet glucose sugar is built like a cute 6-sided bracelet made of Carbon and Oxygen atoms!',
+      'Plants make glucose sugar out of sunlight, water, and air—that is why apples, mangoes, and bananas taste sweet!',
+      'Your brain uses glucose as its favorite quick energy fuel to think, learn, and giggle!',
+    ],
+    factsExplorer: [
+      'Glucose (C₆H₁₂O₆) forms a six-membered pyranose ring that cells break down during cellular respiration to power muscles and neurons.',
+      'Every sweet fruit you eat stores solar energy captured inside these chemical bonds via photosynthesis!',
+      'Table sugar (sucrose) is made by linking one glucose ring together with one fructose ring.',
+    ],
+    atoms: [
+      { el: 'C', pos: [1.1, 0, 0] },
+      { el: 'C', pos: [0.55, 0.95, 0.2] },
+      { el: 'O', pos: [-0.55, 0.95, -0.2] },
+      { el: 'C', pos: [-1.1, 0, 0.2] },
+      { el: 'C', pos: [-0.55, -0.95, -0.2] },
+      { el: 'C', pos: [0.55, -0.95, 0.2] },
+      { el: 'O', pos: [1.95, 0.25, 0.2] },
+      { el: 'H', pos: [2.4, -0.1, 0.35] },
+    ],
+    bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [6, 7]],
   },
 ];
 
@@ -357,6 +417,38 @@ export function mountChemistryWorld(container) {
         })
       );
       macroRoot.add(gem);
+    } else if (sub.id === 'helium') {
+      // Glossy floating pink party balloon with curly string!
+      const balloon = new THREE.Mesh(
+        new THREE.SphereGeometry(1.12, 36, 36),
+        new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.12, clearcoat: 1.0 })
+      );
+      balloon.scale.set(0.92, 1.15, 0.92);
+      balloon.position.y = 0.35;
+      const knot = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.22, 14),
+        new THREE.MeshStandardMaterial({ color: 0xec4899 })
+      );
+      knot.position.y = -0.95;
+      const string = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 1.1, 8),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a })
+      );
+      string.position.y = -1.5;
+      macroRoot.add(balloon, knot, string);
+    } else if (sub.id === 'sugar') {
+      // Sparkling candy sugar cube cluster!
+      const sugarMat = new THREE.MeshPhysicalMaterial({ color: 0xffedd5, roughness: 0.18, clearcoat: 0.95 });
+      [
+        [0, 0, 0, 1.25],
+        [0.85, -0.45, 0.55, 0.72],
+        [-0.85, -0.5, -0.45, 0.68],
+      ].forEach(([x, y, z, s]) => {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), sugarMat);
+        c.position.set(x, y, z);
+        c.rotation.set(x * 0.4, y * 0.6, 0.25);
+        macroRoot.add(c);
+      });
     } else {
       // Translucent iridescent gas/bubble cluster
       for (let i = 0; i < 7; i++) {

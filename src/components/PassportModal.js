@@ -1,4 +1,4 @@
-// Upgraded Explorer Passport Modal — Kid Avatars, Stars, Trophy Meter, and 8 World Badges
+// Upgraded Explorer Passport Modal — 7 Kid Avatars, Stars, Trophy Meter, and 9 World Badges (with Bangla support)
 import { state, setPassportOpen, setAvatar } from '../core/state.js';
 import { BADGES, AVATARS } from '../data/i18n.js';
 import { playChime } from '../core/speech.js';
@@ -6,10 +6,18 @@ import { playChime } from '../core/speech.js';
 export function renderPassportModal() {
   if (!state.passportOpen) return null;
 
+  const isBn = state.lang === 'bn';
   const earnedCount = BADGES.filter((b) => b.check(state)).length;
   const activeAvatar = AVATARS.find((a) => a.id === state.avatar) || AVATARS[0];
-  const rank =
-    state.stars >= 25
+  const rank = isBn
+    ? state.stars >= 25
+      ? 'মাস্টার ৩ডি বিজ্ঞানী'
+      : state.stars >= 12
+        ? 'ছোট্ট উদ্ভাবক'
+        : state.stars >= 5
+          ? 'কৌতূহলী অভিযাত্রী'
+          : 'নতুন অভিযাত্রী'
+    : state.stars >= 25
       ? 'Master 3D Scientist'
       : state.stars >= 12
         ? 'Junior Inventor'
@@ -30,8 +38,8 @@ export function renderPassportModal() {
             </svg>
           </div>
           <div>
-            <h2 id="passport-title">Explorer Passport</h2>
-            <p class="drawer-subtitle">${activeAvatar.label} • Rank: <strong>${rank}</strong></p>
+            <h2 id="passport-title">${isBn ? 'এক্সপ্লোরার পাসপোর্ট' : 'Explorer Passport'}</h2>
+            <p class="drawer-subtitle">${isBn ? activeAvatar.bnLabel : activeAvatar.label} • ${isBn ? 'পদবি' : 'Rank'}: <strong>${rank}</strong></p>
           </div>
         </div>
         <button type="button" class="header-icon-btn" id="close-passport-btn" aria-label="Close Passport">
@@ -42,30 +50,30 @@ export function renderPassportModal() {
       <div class="passport-summary">
         <div class="passport-metric">
           <strong>${state.stars}</strong>
-          <span>Explorer Stars</span>
+          <span>${isBn ? 'অভিযাত্রী তারা' : 'Explorer Stars'}</span>
         </div>
         <div class="passport-metric">
           <strong>${state.discoveries.size}</strong>
-          <span>3D Discoveries</span>
+          <span>${isBn ? '৩ডি আবিষ্কার' : '3D Discoveries'}</span>
         </div>
         <div class="passport-metric">
           <strong>${earnedCount} / ${BADGES.length}</strong>
-          <span>World Badges</span>
+          <span>${isBn ? 'বিশ্ব ব্যাজ' : 'World Badges'}</span>
         </div>
       </div>
 
-      <div class="passport-section-label">Choose Your Explorer Role</div>
+      <div class="passport-section-label">${isBn ? 'তোমার অভিযাত্রী চরিত্র বেছে নাও' : 'Choose Your Explorer Role'}</div>
       <div class="avatar-picker-row">
         ${AVATARS.map(
           (av) => `
           <button type="button" class="avatar-pick-btn ${state.avatar === av.id ? 'is-active' : ''}" data-pick-avatar="${av.id}">
             <span class="dock-chip-dot" style="background:${av.color}"></span>
-            <span>${av.label}</span>
+            <span>${isBn ? av.bnLabel : av.label}</span>
           </button>`
         ).join('')}
       </div>
 
-      <div class="passport-section-label" style="margin-top:18px;">8 World Science Badges</div>
+      <div class="passport-section-label" style="margin-top:18px;">${isBn ? '৯টি ৩ডি বিজ্ঞান ব্যাজ' : '9 World Science Badges'}</div>
       <div class="badges-grid">
         ${BADGES.map((badge) => {
           const earned = badge.check(state);
@@ -76,8 +84,8 @@ export function renderPassportModal() {
                   <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z"/>
                 </svg>
               </div>
-              <div class="badge-name">${badge.name}</div>
-              <div class="badge-hint">${earned ? 'Unlocked!' : badge.hint}</div>
+              <div class="badge-name">${isBn ? badge.bnName : badge.name}</div>
+              <div class="badge-hint">${earned ? (isBn ? 'আনলক হয়েছে!' : 'Unlocked!') : isBn ? badge.bnHint : badge.hint}</div>
             </div>
           `;
         }).join('')}

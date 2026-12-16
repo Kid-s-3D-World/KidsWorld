@@ -3,6 +3,7 @@ import { state } from './state.js';
 
 const LANG_LOCALES = {
   en: 'en-US',
+  bn: 'bn-BD',
   es: 'es-ES',
   fr: 'fr-FR',
   ko: 'ko-KR',

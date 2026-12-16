@@ -8,8 +8,8 @@ import {
   getWorldDiscoveryCount,
   claimDailyQuestBonus,
 } from '../core/state.js';
-import { t, WORLDS, DAILY_QUEST_STEPS } from '../data/i18n.js';
-import { playChime } from '../core/speech.js';
+import { t, WORLDS, DAILY_QUEST_STEPS, FUNNY_SCIENCE_JOKES, getWorldCopy } from '../data/i18n.js';
+import { playChime, speakText } from '../core/speech.js';
 import {
   WorldViewport,
   createEarthTexture,
@@ -27,20 +27,23 @@ import {
 } from '../core/three-utils.js';
 
 const HERO_SCENES = [
-  { id: 'robot', label: 'AI Bot', route: 'ai', mood: 'mood-ai' },
-  { id: 'earth', label: 'Earth', route: 'earth', mood: 'mood-earth' },
-  { id: 'space', label: 'Saturn', route: 'space', mood: 'mood-space' },
-  { id: 'dino', label: 'T-Rex', route: 'dinosaurs', mood: 'mood-dino' },
-  { id: 'atoms', label: 'Atoms', route: 'chemistry', mood: 'mood-atoms' },
-  { id: 'shapes', label: 'Shapes', route: 'geometry', mood: 'mood-shapes' },
+  { id: 'cosmic', label: 'Cosmic', bnLabel: 'কসমিক', route: 'cosmic', mood: 'mood-space' },
+  { id: 'robot', label: 'AI Bot', bnLabel: 'এআই বট', route: 'ai', mood: 'mood-ai' },
+  { id: 'earth', label: 'Earth', bnLabel: 'পৃথিবী', route: 'earth', mood: 'mood-earth' },
+  { id: 'space', label: 'Saturn', bnLabel: 'শনি গ্রহ', route: 'space', mood: 'mood-space' },
+  { id: 'dino', label: 'T-Rex', bnLabel: 'টি-রেক্স', route: 'dinosaurs', mood: 'mood-dino' },
+  { id: 'atoms', label: 'Atoms', bnLabel: 'অণু', route: 'chemistry', mood: 'mood-atoms' },
 ];
 
 export function mountHomePage(container) {
   const page = document.createElement('div');
   page.className = 'home-wrapper';
 
-  let heroPreviewMode = 'robot';
+  const isBn = state.lang === 'bn';
+  let heroPreviewMode = 'cosmic';
   let heroViewport = null;
+  let jokeIdx = Math.floor(Math.random() * FUNNY_SCIENCE_JOKES.length);
+  let jokeRevealed = false;
 
   const completedQuestCount = DAILY_QUEST_STEPS.filter((s) => s.check(state)).length;
   const allQuestsDone = completedQuestCount === DAILY_QUEST_STEPS.length;
@@ -48,12 +51,15 @@ export function mountHomePage(container) {
   const renderCardsHTML = (query = '') => {
     const q = query.trim().toLowerCase();
     const filtered = q
-      ? WORLDS.filter(
-          (w) =>
+      ? WORLDS.filter((w) => {
+          const copy = getWorldCopy(w);
+          return (
+            copy.title.toLowerCase().includes(q) ||
+            copy.desc.toLowerCase().includes(q) ||
             w.title.toLowerCase().includes(q) ||
-            w.desc.toLowerCase().includes(q) ||
             w.keywords.toLowerCase().includes(q)
-        )
+          );
+        })
       : WORLDS;
 
     if (filtered.length === 0) {
@@ -62,13 +68,14 @@ export function mountHomePage(container) {
 
     return filtered
       .map((w) => {
+        const copy = getWorldCopy(w);
         const discovered = getWorldDiscoveryCount(w.id);
         const pct = Math.min(100, Math.round((discovered / Math.max(1, w.totalDiscoveries)) * 100));
         return `
           <article class="world-card" role="button" tabindex="0" data-open-world="${w.id}" id="world-card-${w.id}">
             <div class="world-card-sheen" aria-hidden="true"></div>
             <div class="world-card-media">
-              <img src="${w.image}" alt="${w.title} 3D miniature world" loading="lazy" />
+              <img src="${w.image}" alt="${copy.title} 3D miniature world" loading="lazy" />
               <span class="world-card-badge ${w.isNew ? 'is-new' : ''}">
                 <span class="live-dot" aria-hidden="true"></span>
                 <span>${w.isNew ? t('newBadge') : t('allLiveBadge')}</span>
@@ -76,10 +83,10 @@ export function mountHomePage(container) {
               <span class="world-card-progress">★ ${discovered}/${w.totalDiscoveries}</span>
             </div>
             <div class="world-card-body">
-              <h3 class="world-card-title">${w.title}</h3>
-              <p class="world-card-desc">${w.desc}</p>
+              <h3 class="world-card-title">${copy.title}</h3>
+              <p class="world-card-desc">${copy.desc}</p>
               <div class="world-card-topics">
-                ${w.topics.map((topic) => `<span class="topic-chip">${topic}</span>`).join('')}
+                ${copy.topics.map((topic) => `<span class="topic-chip">${topic}</span>`).join('')}
               </div>
               <div class="world-card-meter" aria-hidden="true">
                 <div class="world-card-meter-fill" style="width:${pct}%"></div>
@@ -130,14 +137,14 @@ export function mountHomePage(container) {
           </div>
         </div>
 
-        <div class="hero-stage-shell mood-ai" id="hero-stage-shell">
+        <div class="hero-stage-shell mood-space" id="hero-stage-shell">
           <div class="hero-stage-top">
             <span class="hero-live-pill">
               <span class="live-dot" aria-hidden="true"></span>
-              <span>Live Interactive 3D</span>
+              <span>${isBn ? 'লাইভ ইন্টারেক্টিভ ৩ডি' : 'Live Interactive 3D'}</span>
             </span>
             <button type="button" class="hero-jump-pill" id="hero-jump-world-btn">
-              <span id="hero-jump-label">Open AI Lab</span>
+              <span id="hero-jump-label">${isBn ? 'কসমিক জগতে যাও' : 'Explore Cosmic'}</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
@@ -150,38 +157,42 @@ export function mountHomePage(container) {
             <div class="hero-stage-switcher" role="tablist" aria-label="Hero 3D preview">
               ${HERO_SCENES.map(
                 (sc, idx) => `
-                <button type="button" class="hero-preview-tab ${idx === 0 ? 'is-active' : ''}" data-hero-scene="${sc.id}">${sc.label}</button>`
+                <button type="button" class="hero-preview-tab ${idx === 0 ? 'is-active' : ''}" data-hero-scene="${sc.id}">${isBn ? sc.bnLabel : sc.label}</button>`
               ).join('')}
             </div>
           </div>
         </div>
       </section>
 
-      <section class="quest-banner" aria-label="Today's Explorer Quest">
-        <div class="quest-banner-left">
-          <div class="quest-kicker">Today's Explorer Quest (${completedQuestCount}/${DAILY_QUEST_STEPS.length})</div>
-          <h2 class="quest-title">Complete 3 mini-missions to unlock +5 Bonus Stars!</h2>
-          <div class="quest-steps-row">
-            ${DAILY_QUEST_STEPS.map((step) => {
-              const done = step.check(state);
-              return `
-                <button type="button" class="quest-step-pill ${done ? 'is-done' : ''}" data-quest-route="${step.route}">
-                  <span class="quest-check">${done ? '✓' : '○'}</span>
-                  <span>${step.label}</span>
-                </button>
-              `;
-            }).join('')}
+      <section class="home-fun-strip">
+        <div class="quest-banner" aria-label="Today's Explorer Quest">
+          <div class="quest-banner-left">
+            <div class="quest-kicker">${t('questKicker')} (${completedQuestCount}/${DAILY_QUEST_STEPS.length})</div>
+            <h2 class="quest-title">${t('questTitle')}</h2>
+            <div class="quest-steps-row">
+              ${DAILY_QUEST_STEPS.map((step) => {
+                const done = step.check(state);
+                return `
+                  <button type="button" class="quest-step-pill ${done ? 'is-done' : ''}" data-quest-route="${step.route}">
+                    <span class="quest-check">${done ? '✓' : '○'}</span>
+                    <span>${isBn ? step.bnLabel : step.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="quest-banner-right">
+            ${
+              state.questClaimed
+                ? `<span class="quest-claimed-tag">${t('questClaimed')}</span>`
+                : allQuestsDone
+                  ? `<button type="button" class="btn-primary" id="claim-quest-btn">${t('questClaimBtn')}</button>`
+                  : `<button type="button" class="btn-secondary" id="open-passport-quest-btn">${t('openPassport')}</button>`
+            }
           </div>
         </div>
-        <div class="quest-banner-right">
-          ${
-            state.questClaimed
-              ? `<span class="quest-claimed-tag">★ Bonus Claimed!</span>`
-              : allQuestsDone
-                ? `<button type="button" class="btn-primary" id="claim-quest-btn">Claim +5 Stars!</button>`
-                : `<button type="button" class="btn-secondary" id="open-passport-quest-btn">${t('openPassport')}</button>`
-          }
-        </div>
+
+        <div class="joke-banner" id="joke-banner" aria-label="Funny Science Joke Corner"></div>
       </section>
 
       <section id="worlds-catalog" aria-labelledby="worlds-heading">
@@ -284,8 +295,54 @@ export function mountHomePage(container) {
 
   page.querySelector('#hero-ai-btn').addEventListener('click', () => {
     playChime('discover');
-    setRoute('ai');
+    setRoute('cosmic');
   });
+
+  // Interactive Funny Science Joke Corner (Bilingual EN/BN + Read Aloud + Jump to World)
+  const jokeBannerEl = page.querySelector('#joke-banner');
+  function renderJokeBanner() {
+    const joke = FUNNY_SCIENCE_JOKES[jokeIdx % FUNNY_SCIENCE_JOKES.length];
+    const qText = isBn ? joke.qBn : joke.qEn;
+    const aText = isBn ? joke.aBn : joke.aEn;
+    const jumpText = isBn ? joke.labelBn : joke.labelEn;
+
+    jokeBannerEl.innerHTML = `
+      <div class="joke-banner-top">
+        <span class="joke-kicker">😄 ${t('jokeCornerKicker')}</span>
+        <button type="button" class="speak-btn" id="joke-speak-btn" style="padding:5px 11px;font-size:0.76rem;">🔊 ${t('readAloud')}</button>
+      </div>
+      <div class="joke-question">${qText}</div>
+      ${
+        jokeRevealed
+          ? `<div class="joke-answer">${aText}</div>`
+          : `<button type="button" class="joke-reveal-btn" id="joke-reveal-btn">${t('jokeReveal')}</button>`
+      }
+      <div class="joke-actions">
+        <button type="button" class="quest-step-pill" id="joke-next-btn">🎲 ${t('jokeNext')}</button>
+        <button type="button" class="quest-step-pill is-done" id="joke-world-btn">${jumpText} →</button>
+      </div>
+    `;
+
+    jokeBannerEl.querySelector('#joke-speak-btn').addEventListener('click', () => {
+      speakText(jokeRevealed ? `${qText} ${aText}` : qText);
+    });
+    jokeBannerEl.querySelector('#joke-reveal-btn')?.addEventListener('click', () => {
+      playChime('correct');
+      jokeRevealed = true;
+      renderJokeBanner();
+    });
+    jokeBannerEl.querySelector('#joke-next-btn').addEventListener('click', () => {
+      playChime('tap');
+      jokeIdx = (jokeIdx + 1) % FUNNY_SCIENCE_JOKES.length;
+      jokeRevealed = false;
+      renderJokeBanner();
+    });
+    jokeBannerEl.querySelector('#joke-world-btn').addEventListener('click', () => {
+      playChime('discover');
+      setRoute(joke.world);
+    });
+  }
+  renderJokeBanner();
 
   const stageShell = page.querySelector('#hero-stage-shell');
   const jumpLabel = page.querySelector('#hero-jump-label');
@@ -383,9 +440,48 @@ export function mountHomePage(container) {
     const sceneMeta = HERO_SCENES.find((s) => s.id === mode) || HERO_SCENES[0];
     HERO_SCENES.forEach((s) => stageShell.classList.remove(s.mood));
     stageShell.classList.add(sceneMeta.mood);
-    jumpLabel.textContent = `Explore ${sceneMeta.label}`;
+    jumpLabel.textContent = isBn ? `${sceneMeta.bnLabel} দেখো` : `Explore ${sceneMeta.label}`;
 
-    if (mode === 'robot') {
+    if (mode === 'cosmic') {
+      const stars = createStarfield(520, 18);
+      const bhGrp = new THREE.Group();
+      const horizon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 42, 42),
+        new THREE.MeshBasicMaterial({ color: 0x02040a })
+      );
+      const lens = createFresnelGlowMesh(1.08, 0xfbbf24, 1.35, 2.0);
+      const outer = createFresnelGlowMesh(1.36, 0xf97316, 0.72, 2.8);
+      const disk = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 2.55, 96),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      disk.rotation.x = Math.PI / 2 - 0.28;
+      const lensArc = new THREE.Mesh(
+        new THREE.TorusGeometry(1.22, 0.065, 14, 72),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.72 })
+      );
+      const swirl = new THREE.Group();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const r = 1.48 + (i % 4) * 0.28;
+        const orb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.08),
+          new THREE.MeshBasicMaterial({ color: [0xfde047, 0x38bdf8, 0xf472b6][i % 3] })
+        );
+        orb.position.set(Math.cos(a) * r, Math.sin(a * 2) * 0.1, Math.sin(a) * r);
+        swirl.add(orb);
+      }
+      swirl.rotation.x = -0.28;
+      bhGrp.add(horizon, lens, outer, disk, lensArc, swirl);
+      rootGroup.add(stars, bhGrp);
+
+      animHook = (dt, tNow) => {
+        swirl.rotation.y += dt * 1.4;
+        disk.rotation.z -= dt * 0.65;
+        lensArc.rotation.y = tNow * 0.35;
+        stars.rotation.y += dt * 0.03;
+      };
+    } else if (mode === 'robot') {
       const pedestal = createStudioPedestal(1.9, { topColor: 0xffffff, rimColor: 0x38bdf8 });
       pedestal.position.y = -1.65;
       const motes = createAmbientMotes(36, { x: 3.2, y: 2.3, z: 3.2 }, ['#38bdf8', '#fbbf24', '#ff6b4a', '#ffffff'], 0.14);

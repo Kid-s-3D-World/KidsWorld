@@ -270,6 +270,34 @@ const CELESTIAL_BODIES = [
       'Its largest moon, Triton, orbits backwards and erupts geysers of nitrogen ice.',
     ],
   },
+  {
+    id: 'pluto',
+    name: 'Pluto',
+    eyebrow: 'Dwarf Planet • Icy Heart',
+    color: '#f472b6',
+    radius: 0.42,
+    orbit: 34.4,
+    speed: 0.1,
+    spin: 0.45,
+    palette: ['#f5e1d3', '#d6b29a', '#a67b63'],
+    style: 'cratered',
+    stats: [
+      { label: 'Type', value: 'Dwarf Planet' },
+      { label: 'One Year', value: '248 Earth yrs' },
+      { label: 'Famous Spot', value: 'Giant Ice Heart!' },
+      { label: 'Moons', value: '5 (Charon+)' },
+    ],
+    factsJunior: [
+      'Meet lovable icy Pluto—it is smaller than our Moon, yet it wears a giant white HEART made of frozen nitrogen right on its tummy!',
+      'Funny fact: Pluto is so far out that it hasn’t even finished ONE birthday lap around the Sun since it was discovered in 1930!',
+      'It was named by an 11-year-old girl named Venetia Burney!',
+    ],
+    factsExplorer: [
+      'NASA’s New Horizons spacecraft flew past Pluto in 2015 and revealed Tombaugh Regio—a 1,590 km heart-shaped glacier of frozen nitrogen.',
+      'Pluto’s largest moon, Charon, is half as wide as Pluto itself, so the two orbit around a shared center point like cosmic dance partners.',
+      'One year on Pluto lasts 248 Earth years, and its blue haze atmosphere freezes into snow when it swings farthest from the Sun.',
+    ],
+  },
 ];
 
 const SPACE_QUIZ = [

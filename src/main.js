@@ -6,6 +6,7 @@ import { renderNavbar } from './components/Navbar.js';
 import { renderPassportModal } from './components/PassportModal.js';
 import { renderSparkyWidget } from './components/SparkyGuide.js';
 import { mountHomePage } from './components/HomePage.js';
+import { mountCosmicWorld } from './worlds/CosmicWorld.js';
 import { mountAiWorld } from './worlds/AiWorld.js';
 import { mountDinosaurWorld } from './worlds/DinosaurWorld.js';
 import { mountSpaceWorld } from './worlds/SpaceWorld.js';
@@ -17,6 +18,7 @@ import { mountPhysicsMathsWorld } from './worlds/PhysicsMathsWorld.js';
 
 const WORLD_MOUNTERS = {
   home: mountHomePage,
+  cosmic: mountCosmicWorld,
   ai: mountAiWorld,
   dinosaurs: mountDinosaurWorld,
   space: mountSpaceWorld,

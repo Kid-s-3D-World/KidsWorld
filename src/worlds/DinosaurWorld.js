@@ -142,6 +142,60 @@ const DINOS = [
       'Pterosaurs were the very first vertebrates on Earth to evolve true powered flight.',
     ],
   },
+  {
+    id: 'ankylosaurus',
+    name: 'Ankylosaurus',
+    short: 'Ankylosaurus',
+    color: '#d97706',
+    era: 'Late Cretaceous (66M yrs ago)',
+    diet: 'Plant-Eater (Herbivore)',
+    heightM: 1.8,
+    lengthM: 8.0,
+    kidScaleFactor: 0.48,
+    stats: [
+      { label: 'Nickname', value: 'Dino Tank!' },
+      { label: 'Tail Weapon', value: 'Giant Bone Club' },
+      { label: 'Armor', value: 'Even Eyelids!' },
+      { label: 'Diet', value: 'Low Ferns' },
+    ],
+    factsJunior: [
+      'Ankylosaurus was a walking dinosaur tank—it even had bony armor plates protecting its EYELIDS!',
+      'At the end of its tail was a giant bowling-ball club it swung like a baseball bat to bonk hungry T-Rexes!',
+      'Funny fact: Even though it looked super tough, it was a gentle veggie-muncher!',
+    ],
+    factsExplorer: [
+      'Ankylosaurus was covered in fused bony plates called osteoderms embedded right into its skin like natural chainmail.',
+      'Its tail club weighed up to 30 kilograms and was powered by stiffened tail tendons that swung with bone-shattering force.',
+      'It had a super-long twisted nose passage that acted like built-in air conditioning to cool its brain!',
+    ],
+  },
+  {
+    id: 'velociraptor',
+    name: 'Velociraptor',
+    short: 'Velociraptor',
+    color: '#e11d48',
+    era: 'Late Cretaceous (75M yrs ago)',
+    diet: 'Meat-Eater (Carnivore)',
+    heightM: 0.7,
+    lengthM: 2.0,
+    kidScaleFactor: 0.78,
+    stats: [
+      { label: 'Real Size', value: 'Big Turkey!' },
+      { label: 'Coat', value: 'Colorful Feathers!' },
+      { label: 'Top Speed', value: '40 km/h' },
+      { label: 'Claw', value: 'Curved Toe Claw' },
+    ],
+    factsJunior: [
+      'Funny surprise: In real life, Velociraptor was NOT huge like in movies—it was only as tall as a big feathery turkey!',
+      'Turn on "Compare to a Kid" and laugh—YOU are actually taller than a real Velociraptor!',
+      'It wore bright fluffy feathers on its arms and tail to help it balance while sprinting super fast!',
+    ],
+    factsExplorer: [
+      'Fossilized quill knobs on Velociraptor arm bones prove it had real feathers—making it a close cousin of modern birds!',
+      'Its name means "Swift Seizer," and it used a sharp curved sickle claw on each foot to catch desert prey in Mongolia.',
+      'Unlike Jurassic Park’s giant raptors (which were modeled on Deinonychus), real Velociraptors weighed only about 15 kg!',
+    ],
+  },
 ];
 
 const DINO_QUIZ = [
@@ -558,6 +612,76 @@ export function mountDinosaurWorld(container) {
       tailGrp.add(tail);
       root.add(body, head, tailGrp);
       addSkeletonCore(1.05, 1.5, 6);
+      animHooks.tail = tailGrp;
+    } else if (dino.id === 'ankylosaurus') {
+      // Walking Armored Dino Tank with swinging bone tail club!
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(0.88, 28, 24), skinMat);
+      shell.scale.set(1.38, 0.68, 1.05);
+      shell.position.set(0, 0.78, 0);
+      [
+        [0.58, 0.32, 0.48],
+        [0.58, 0.32, -0.48],
+        [-0.58, 0.32, 0.48],
+        [-0.58, 0.32, -0.48],
+      ].forEach(([x, y, z]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.64, 14), isFossil ? boneMat : skinMat);
+        leg.position.set(x, y, z);
+        root.add(leg);
+      });
+      // Armor studs & side spikes
+      for (let i = 0; i < 6; i++) {
+        const sx = -0.7 + i * 0.28;
+        [-0.78, 0.78].forEach((sz) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.34, 8), accentMat);
+          sp.position.set(sx, 0.72, sz);
+          sp.rotation.x = sz > 0 ? Math.PI / 2 : -Math.PI / 2;
+          root.add(sp);
+        });
+      }
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.56), isFossil ? boneMat : skinMat);
+      head.position.set(1.25, 0.76, 0);
+      const tailGrp = new THREE.Group();
+      tailGrp.position.set(-1.05, 0.68, 0);
+      const tailRod = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 1.35, 12), isFossil ? boneMat : skinMat);
+      tailRod.rotation.z = Math.PI / 2;
+      tailRod.position.x = -0.65;
+      const club = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), accentMat);
+      club.scale.set(1.25, 0.85, 1.15);
+      club.position.x = -1.38;
+      tailGrp.add(tailRod, club);
+      root.add(shell, head, tailGrp);
+      addSkeletonCore(0.78, 1.6, 6);
+      animHooks.tail = tailGrp;
+    } else if (dino.id === 'velociraptor') {
+      // Feathery Turkey-Sized Sprinter!
+      const featherMat = new THREE.MeshPhysicalMaterial({ color: isFossil ? 0xfefce8 : 0xfbbf24, roughness: 0.4, clearcoat: 0.3 });
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.75, 14, 20), skinMat);
+      body.rotation.z = Math.PI / 2 - 0.12;
+      body.position.set(0, 0.92, 0);
+      const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.68, 10, 14), isFossil ? boneMat : skinMat);
+      legL.position.set(-0.08, 0.42, 0.22);
+      const legR = legL.clone();
+      legR.position.z = -0.22;
+      const headGrp = new THREE.Group();
+      headGrp.position.set(0.72, 1.34, 0);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 0.3), isFossil ? boneMat : skinMat);
+      snout.position.set(0.18, 0, 0);
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), featherMat);
+      crest.rotation.z = 0.75;
+      crest.position.set(-0.1, 0.24, 0);
+      headGrp.add(snout, crest);
+      const tailGrp = new THREE.Group();
+      tailGrp.position.set(-0.55, 0.92, 0);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.85, 12), isFossil ? boneMat : skinMat);
+      tail.rotation.z = Math.PI / 2;
+      tail.position.x = -0.88;
+      const fan = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), featherMat);
+      fan.scale.set(1.6, 0.22, 0.85);
+      fan.position.set(-1.62, 0.04, 0);
+      tailGrp.add(tail, fan);
+      root.add(body, legL, legR, headGrp, tailGrp);
+      addSkeletonCore(0.92, 1.0, 5);
+      animHooks.head = headGrp;
       animHooks.tail = tailGrp;
     } else {
       // Soaring Pteranodon!

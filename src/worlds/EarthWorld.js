@@ -217,6 +217,56 @@ const LANDMARKS = [
       'Australia is both a country and a continent, home to unique wildlife like kangaroos and koalas.',
     ],
   },
+  {
+    id: 'sundarbans',
+    name: 'Sundarbans',
+    country: 'Bangladesh',
+    continent: 'Asia',
+    lat: 21.95,
+    lon: 89.18,
+    color: '#16a34a',
+    stats: [
+      { label: 'Country', value: 'Bangladesh' },
+      { label: 'Forest Type', value: 'Mangrove' },
+      { label: 'Famous Star', value: 'Bengal Tiger!' },
+      { label: 'UNESCO', value: 'World Wonder' },
+    ],
+    factsJunior: [
+      'The Sundarbans in Bangladesh is the biggest mangrove forest on Earth—a magical maze of green rivers and trees!',
+      'It is the famous home of the Royal Bengal Tiger, spotted deer, and friendly river dolphins!',
+      'Funny fact: Mangrove trees grow roots that poke UP out of the mud like snorkels so they can breathe!',
+    ],
+    factsExplorer: [
+      'Spanning the giant Ganges-Brahmaputra river delta in Bangladesh, the Sundarbans protects millions of people from cyclones.',
+      'Named after the beautiful Sundari tree, its tidal waterways harbor the largest remaining population of Royal Bengal Tigers.',
+      'Mangrove roots filter saltwater and act as a giant natural nursery for fish, crabs, and estuarine crocodiles.',
+    ],
+  },
+  {
+    id: 'colosseum',
+    name: 'Colosseum',
+    country: 'Italy',
+    continent: 'Europe',
+    lat: 41.89,
+    lon: 12.49,
+    color: '#d97706',
+    stats: [
+      { label: 'Country', value: 'Italy' },
+      { label: 'Age', value: '1,940+ yrs' },
+      { label: 'Seats', value: '50,000+' },
+      { label: 'Arches', value: '80 Entrances' },
+    ],
+    factsJunior: [
+      'The Colosseum is a giant oval stadium in Rome, Italy, built almost 2,000 years ago!',
+      'It had 80 arched doorways so 50,000 people could walk in and find their seats in just 15 minutes!',
+      'Funny fact: Ancient Romans even stretched a giant sun-umbrella sail over the top to keep spectators shady!',
+    ],
+    factsExplorer: [
+      'Completed in 80 CE, the Flavian Amphitheatre is the largest ancient stone amphitheater ever built.',
+      'Beneath its wooden arena floor sat the hypogeum—a secret underground maze of trapdoors and rope elevators!',
+      'Modern sports stadiums still copy the Colosseum’s clever numbered-gate crowd-flow design today.',
+    ],
+  },
 ];
 
 const EARTH_QUIZ = [
@@ -398,6 +448,38 @@ export function mountEarthWorld(container) {
       const torch = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.85 }));
       torch.position.set(0.04, 0.31, 0);
       m.add(robe, torch);
+    } else if (id === 'sundarbans') {
+      // Sculpted emerald mangrove cluster (Sundarbans, Bangladesh!)
+      const river = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.16, 0.03, 20),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.12, clearcoat: 1 })
+      );
+      river.position.y = 0.03;
+      m.add(river);
+      [
+        [-0.07, 0.14, 0.04, 0.08],
+        [0.06, 0.17, -0.03, 0.095],
+        [0.01, 0.13, 0.08, 0.07],
+      ].forEach(([tx, ty, tz, tr]) => {
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.018, 0.024, ty, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
+        );
+        trunk.position.set(tx, ty * 0.5, tz);
+        const canopy = new THREE.Mesh(
+          new THREE.SphereGeometry(tr, 14, 14),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 })
+        );
+        canopy.position.set(tx, ty + tr * 0.6, tz);
+        m.add(trunk, canopy);
+      });
+    } else if (id === 'colosseum') {
+      const arena = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.15, 0.16, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xe7cba0, roughness: 0.55, side: THREE.DoubleSide })
+      );
+      arena.position.y = 0.09;
+      m.add(arena);
     } else {
       // Sydney Opera House sails
       for (let i = 0; i < 3; i++) {
