@@ -338,7 +338,29 @@ export function mountChemistryWorld(container) {
   const labPedestal = createStudioPedestal(2.35, { topColor: 0xf4fbfa, rimColor: 0x0ea5a4 });
   labPedestal.position.y = -2.15;
   const chemMotes = createAmbientMotes(36, { x: 4.4, y: 3.0, z: 4.4 }, ['#2dd4bf', '#38bdf8', '#ffffff'], 0.13);
-  viewport.scene.add(labPedestal, chemMotes, moleculeRoot, macroRoot, statesRoot);
+
+  // Orbiting 3D glowing electrons whizzing gracefully around every molecule!
+  const electronOrbitA = new THREE.Group();
+  const eRingA = new THREE.Mesh(
+    new THREE.TorusGeometry(2.15, 0.014, 10, 80),
+    new THREE.MeshBasicMaterial({ color: 0x0ea5a4, transparent: true, opacity: 0.34 })
+  );
+  const eDotA = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  eDotA.position.set(2.15, 0, 0);
+  electronOrbitA.add(eRingA, eDotA);
+  electronOrbitA.rotation.set(0.65, 0.25, 0);
+
+  const electronOrbitB = new THREE.Group();
+  const eRingB = new THREE.Mesh(
+    new THREE.TorusGeometry(2.35, 0.014, 10, 80),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
+  );
+  const eDotB = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+  eDotB.position.set(-2.35, 0, 0);
+  electronOrbitB.add(eRingB, eDotB);
+  electronOrbitB.rotation.set(-0.55, 0.45, 0.35);
+
+  viewport.scene.add(labPedestal, chemMotes, moleculeRoot, macroRoot, statesRoot, electronOrbitA, electronOrbitB);
 
   // Build helper for brushed metallic cylinder bond between two 3D points
   function addBond(parent, p1, p2, isDouble = false) {
@@ -759,9 +781,16 @@ export function mountChemistryWorld(container) {
 
   viewport.onUpdate = (dt, elapsed) => {
     if (!paused) {
+      chemMotes.rotation.y += dt * 0.045;
+      electronOrbitA.visible = mode !== 'states' && zoomMix > 0.4;
+      electronOrbitB.visible = electronOrbitA.visible;
       if (mode !== 'states') {
         moleculeRoot.rotation.y += dt * 0.45;
+        moleculeRoot.position.y = Math.sin(elapsed * 2.0) * 0.1;
         macroRoot.rotation.y += dt * 0.35;
+        macroRoot.position.y = Math.sin(elapsed * 1.8) * 0.09;
+        electronOrbitA.rotation.z += dt * 1.65;
+        electronOrbitB.rotation.z -= dt * 1.3;
       } else {
         // Animate 27 water particles according to temperature!
         const isSolid = temperature < 0;

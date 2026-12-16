@@ -449,7 +449,13 @@ export function mountCosmicWorld(container) {
 
   const wonderRoot = new THREE.Group();
   const gravityRoot = new THREE.Group();
-  viewport.scene.add(wonderRoot, gravityRoot);
+  // Periodic shooting star streaking across deep space!
+  const meteor = new THREE.Mesh(
+    new THREE.ConeGeometry(0.06, 1.4, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+  );
+  meteor.rotation.z = Math.PI / 2 + 0.35;
+  viewport.scene.add(wonderRoot, gravityRoot, meteor);
 
   let animHook = () => {};
 
@@ -996,7 +1002,8 @@ export function mountCosmicWorld(container) {
     });
     studio.drawerContent.querySelector('#btn-cosmic-jump').addEventListener('click', () => {
       playChime('correct');
-      jumpBoostTime = 0.01;
+      jumpBoostTime = 1.25;
+      viewport.spawnClickBurst(new THREE.Vector3(0, -1.2, 0), 0x38bdf8);
     });
   }
 
@@ -1041,15 +1048,27 @@ export function mountCosmicWorld(container) {
   viewport.onUpdate = (dt, elapsed) => {
     if (!paused) {
       stars.rotation.y += dt * 0.018;
+      // Shooting star gliding smoothly across the cosmic backdrop every ~5.5 seconds
+      const mCycle = (elapsed * 0.18) % 1;
+      if (mCycle < 0.24) {
+        const mp = mCycle / 0.24;
+        meteor.visible = true;
+        meteor.position.set(14 - mp * 28, 7 - mp * 9, -12);
+        meteor.material.opacity = Math.sin(mp * Math.PI) * 0.9;
+      } else {
+        meteor.visible = false;
+      }
+
       if (mode === 'gravity') {
         const gw = GRAVITY_WORLDS.find((x) => x.id === selectedGravityId) || GRAVITY_WORLDS[1];
-        // Continuous fun gravity-accurate bounce curve!
+        if (jumpBoostTime > 0) jumpBoostTime = Math.max(0, jumpBoostTime - dt);
+        // Continuous fun gravity-accurate bounce curve + celebratory flip on manual jump!
         const speed = THREE.MathUtils.clamp(Math.sqrt(gw.g) * 2.2, 0.65, 3.6);
         const maxH = THREE.MathUtils.clamp(gw.jumpM * 0.62, 0.22, 3.05);
-        const cycle = (elapsed * speed + (jumpBoostTime > 0 ? 0.5 : 0)) % Math.PI;
+        const cycle = (elapsed * speed) % Math.PI;
         const h = Math.sin(cycle) * maxH;
         jumperGrp.position.y = -1.36 + h;
-        jumperGrp.rotation.y = Math.sin(elapsed * 0.9) * 0.35;
+        jumperGrp.rotation.y = jumpBoostTime > 0 ? jumperGrp.rotation.y + dt * 7.5 : Math.sin(elapsed * 0.9) * 0.35;
         // Stretch joyfully on takeoff, raise arms in air!
         const airNorm = h / Math.max(0.1, maxH);
         jArmL.rotation.z = 0.45 + airNorm * 1.45;

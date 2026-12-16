@@ -353,7 +353,8 @@ export function mountDinosaurWorld(container) {
     smokePuffs.push(puff);
   }
 
-  // Stylized Ferns/Palms
+  // Stylized Ferns/Palms (with gentle jungle breeze sway!)
+  const palmTops = [];
   const addPalm = (x, z, h = 1.4) => {
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.08, 0.14, h, 12),
@@ -361,16 +362,20 @@ export function mountDinosaurWorld(container) {
     );
     trunk.position.set(x, -1.08 + h / 2, z);
     islandGroup.add(trunk);
+    const crown = new THREE.Group();
+    crown.position.set(x, -1.06 + h, z);
     const frondMat = new THREE.MeshPhysicalMaterial({ color: 0x16a34a, roughness: 0.48, clearcoat: 0.25 });
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const frond = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), frondMat);
       frond.scale.set(1.55, 0.18, 0.52);
-      frond.position.set(x + Math.cos(a) * 0.44, -1.06 + h, z + Math.sin(a) * 0.44);
+      frond.position.set(Math.cos(a) * 0.44, 0, Math.sin(a) * 0.44);
       frond.rotation.y = -a;
       frond.rotation.z = -0.28;
-      islandGroup.add(frond);
+      crown.add(frond);
     }
+    islandGroup.add(crown);
+    palmTops.push(crown);
   };
   addPalm(2.35, -1.5, 1.65);
   addPalm(-2.6, 0.9, 1.2);
@@ -812,6 +817,14 @@ export function mountDinosaurWorld(container) {
   viewport.onUpdate = (dt, elapsed) => {
     if (!paused) {
       dinoStage.rotation.y += dt * 0.16;
+      // Lively gentle breathing motion on every dinosaur!
+      const breath = 1 + Math.sin(elapsed * 2.4) * 0.022;
+      dinoStage.scale.set(1, breath, 1);
+      // Gentle tropical breeze swaying the palm fronds
+      palmTops.forEach((crown, i) => {
+        crown.rotation.z = Math.sin(elapsed * 1.4 + i * 1.5) * 0.06;
+        crown.rotation.x = Math.cos(elapsed * 1.1 + i) * 0.04;
+      });
       jungleMotes.rotation.y += dt * 0.05;
       smokePuffs.forEach((puff) => {
         const p = (elapsed * 0.26 + puff.userData.phase) % 1;

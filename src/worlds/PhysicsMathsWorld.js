@@ -402,8 +402,11 @@ export function mountPhysicsMathsWorld(container) {
   // =========================================================================
   // 2. 3D Place-Value Maths Blocks (Hundreds Flats, Tens Rods, Ones Cubes)
   // =========================================================================
+  let blocksPopScale = 1;
+
   function rebuildMathsBlocks() {
     while (blocksRoot.children.length) blocksRoot.remove(blocksRoot.children[0]);
+    blocksPopScale = 0.78;
 
     const unitSize = 0.28;
     const gap = 0.04;
@@ -583,6 +586,13 @@ export function mountPhysicsMathsWorld(container) {
   }));
 
   viewport.onUpdate = (dt, elapsed) => {
+    physMotes.rotation.y += dt * 0.04;
+    if (blocksRoot.visible && blocksPopScale < 1) {
+      blocksPopScale = Math.min(1, blocksPopScale + dt * 3.8);
+      const ease = 1 - Math.pow(1 - blocksPopScale, 3);
+      blocksRoot.scale.set(1, 0.72 + 0.28 * ease, 1);
+    }
+
     if (mode === 'magnet' || (mode === 'quiz' && magnetRoot.visible)) {
       // Smoothly move 3D horseshoe magnet toward chosen item + animate magnetic field ripples
       magnetGroup.position.lerp(magnetTargetPos, Math.min(1, dt * 6.5));
@@ -595,14 +605,16 @@ export function mountPhysicsMathsWorld(container) {
         ring.material.opacity = (1 - pulse) * (isAttracting ? 0.7 : 0.28);
       });
 
-      // Lift magnetic item right up onto the magnet poles, return others gently to bench
+      // Lift magnetic item right up onto the magnet poles, cute shrug-wobble on non-magnetic item!
       MAGNET_ITEMS.forEach((item) => {
         const mesh = itemMeshMap.get(item.id);
         const isSticking = activeMagnetItem?.id === item.id && item.magnetic;
+        const isTestedNonMag = activeMagnetItem?.id === item.id && !item.magnetic;
         const desired = isSticking
           ? new THREE.Vector3(magnetGroup.position.x, magnetGroup.position.y - 0.62, magnetGroup.position.z)
           : mesh.userData.homePos;
         mesh.position.lerp(desired, Math.min(1, dt * 7.5));
+        mesh.rotation.y = isTestedNonMag ? Math.sin(elapsed * 11) * 0.16 : mesh.rotation.y * 0.9;
       });
     }
 

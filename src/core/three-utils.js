@@ -92,6 +92,7 @@ export class WorldViewport {
     this._disposed = false;
     this._pointerDownPos = { x: 0, y: 0 };
     this._lastHoverId = null;
+    this._bursts = [];
 
     this._setupEvents();
     this._animate();
@@ -123,6 +124,7 @@ export class WorldViewport {
           obj = obj.parent;
         }
         if (obj?.userData?.pickId) {
+          this.spawnClickBurst(hits[0].point);
           this.onPick(obj.userData.pickId, obj, hits[0]);
         }
       }
@@ -185,6 +187,44 @@ export class WorldViewport {
 
   resetView() {
     this.flyTo(this.options.cameraPos, this.options.target, 0.8);
+  }
+
+  // Joyful 3D Sparkle Ring + Star Burst right where a kid taps in 3D space!
+  spawnClickBurst(worldPos, colorHex = 0xffd166) {
+    if (this._disposed || !worldPos) return;
+    const grp = new THREE.Group();
+    grp.position.copy(worldPos);
+
+    const ringGeo = new THREE.RingGeometry(0.06, 0.12, 28);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.lookAt(this.camera.position);
+    grp.add(ring);
+
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.045, 0);
+    const palette = [colorHex, 0x38bdf8, 0xff6b4a, 0xffffff];
+    for (let i = 0; i < 10; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: palette[i % palette.length],
+        transparent: true,
+        opacity: 0.95,
+      });
+      const m = new THREE.Mesh(sparkGeo, mat);
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      grp.add(m);
+      sparks.push({ mesh: m, dir, speed: 1.1 + Math.random() * 1.1 });
+    }
+
+    this.scene.add(grp);
+    this._bursts.push({ grp, ring, ringMat, sparks, age: 0, duration: 0.65 });
   }
 
   // Project 3D anchor points onto HTML labels with collision-avoidance nudging
@@ -274,6 +314,32 @@ export class WorldViewport {
     }
 
     this.controls.update();
+
+    // Update active 3D tap-sparkle bursts
+    for (let i = this._bursts.length - 1; i >= 0; i--) {
+      const b = this._bursts[i];
+      b.age += dt;
+      const p = Math.min(1, b.age / b.duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      b.ring.scale.setScalar(1 + ease * 4.2);
+      b.ring.lookAt(this.camera.position);
+      b.ringMat.opacity = (1 - p) * 0.85;
+      b.sparks.forEach((s) => {
+        s.mesh.position.copy(s.dir).multiplyScalar(ease * 0.72 * s.speed);
+        s.mesh.rotation.y += dt * 7;
+        s.mesh.scale.setScalar(Math.max(0.01, 1 - p));
+        s.mesh.material.opacity = 1 - p;
+      });
+      if (p >= 1) {
+        this.scene.remove(b.grp);
+        b.grp.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();
+        });
+        this._bursts.splice(i, 1);
+      }
+    }
+
     if (this.onUpdate) this.onUpdate(dt, elapsed);
     this.renderer.render(this.scene, this.camera);
   }

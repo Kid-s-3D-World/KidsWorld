@@ -495,10 +495,24 @@ export function mountEarthWorld(container) {
     return m;
   }
 
-  // Create 3D Monument Pin Beacons on the Globe
+  // Create 3D Monument Pin Beacons on the Globe + Animated Star-Shuttle Flyer!
   const pinMap = new Map();
   let flightArcMesh = null;
+  let flightCurve = null;
+  let flightProgress = 1;
   let lastLandmarkPos = null;
+
+  const shuttle = new THREE.Mesh(
+    new THREE.ConeGeometry(0.085, 0.24, 12),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffd166,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.75,
+      clearcoat: 1.0,
+    })
+  );
+  shuttle.visible = false;
+  globeGroup.add(shuttle);
 
   LANDMARKS.forEach((lm) => {
     const pos = latLonToVector3(lm.lat, lm.lon, GLOBE_RADIUS);
@@ -551,6 +565,9 @@ export function mountEarthWorld(container) {
     if (!fromLocal || fromLocal.distanceTo(toLocal) < 0.2) return;
     const mid = fromLocal.clone().add(toLocal).multiplyScalar(0.5).normalize().multiplyScalar(GLOBE_RADIUS + 0.95);
     const curve = new THREE.QuadraticBezierCurve3(fromLocal.clone().multiplyScalar(1.02), mid, toLocal.clone().multiplyScalar(1.02));
+    flightCurve = curve;
+    flightProgress = 0;
+    shuttle.visible = true;
     const geo = new THREE.TubeGeometry(curve, 40, 0.024, 10, false);
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffd166,
@@ -670,6 +687,23 @@ export function mountEarthWorld(container) {
       globeGroup.rotation.y += dt * 0.16;
     }
     cloudsMesh.rotation.y += dt * 0.03;
+    skyMotes.rotation.y += dt * 0.035;
+    meridianRing.rotation.y += dt * 0.05;
+
+    // Animate golden 3D explorer shuttle flying along the landmark arc!
+    if (flightCurve && flightProgress < 1) {
+      flightProgress = Math.min(1, flightProgress + dt * 0.85);
+      const pt = flightCurve.getPoint(flightProgress);
+      const tan = flightCurve.getTangent(flightProgress).normalize();
+      shuttle.position.copy(pt);
+      shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+      shuttle.scale.setScalar(0.85 + Math.sin(flightProgress * Math.PI) * 0.45);
+      if (flightProgress >= 1) {
+        const worldPt = new THREE.Vector3();
+        shuttle.getWorldPosition(worldPt);
+        viewport.spawnClickBurst(worldPt, 0xffd166);
+      }
+    }
 
     // Gentle pulse on selected landmark ring
     pinMap.forEach(({ ring, head }, id) => {

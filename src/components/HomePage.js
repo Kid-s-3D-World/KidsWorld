@@ -67,12 +67,12 @@ export function mountHomePage(container) {
     }
 
     return filtered
-      .map((w) => {
+      .map((w, idx) => {
         const copy = getWorldCopy(w);
         const discovered = getWorldDiscoveryCount(w.id);
         const pct = Math.min(100, Math.round((discovered / Math.max(1, w.totalDiscoveries)) * 100));
         return `
-          <article class="world-card" role="button" tabindex="0" data-open-world="${w.id}" id="world-card-${w.id}">
+          <article class="world-card reveal-on-scroll" style="--stagger-i:${idx % 3}" role="button" tabindex="0" data-open-world="${w.id}" id="world-card-${w.id}">
             <div class="world-card-sheen" aria-hidden="true"></div>
             <div class="world-card-media">
               <img src="${w.image}" alt="${copy.title} 3D miniature world" loading="lazy" />
@@ -106,6 +106,11 @@ export function mountHomePage(container) {
   };
 
   page.innerHTML = `
+    <div class="bg-ambient-orbs" aria-hidden="true">
+      <span class="ambient-orb orb-1"></span>
+      <span class="ambient-orb orb-2"></span>
+      <span class="ambient-orb orb-3"></span>
+    </div>
     <main class="home-page">
       <section class="hero-section">
         <div class="hero-copy">
@@ -260,6 +265,29 @@ export function mountHomePage(container) {
 
   container.appendChild(page);
 
+  // Smooth staggered scroll-reveal observer for World Cards & Pillar Cards
+  let revealObserver = null;
+  const observeReveals = () => {
+    revealObserver?.disconnect();
+    const els = page.querySelectorAll('.reveal-on-scroll, .pillar-card');
+    if (typeof IntersectionObserver === 'undefined') {
+      els.forEach((el) => el.classList.add('is-revealed'));
+      return;
+    }
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            revealObserver?.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+    els.forEach((el) => revealObserver.observe(el));
+  };
+
   // Interactive 3D perspective tilt + specular light reflection on every world card
   const bindCards = () => {
     page.querySelectorAll('[data-open-world]').forEach((card) => {
@@ -280,8 +308,8 @@ export function mountHomePage(container) {
         const rect = card.getBoundingClientRect();
         const px = (e.clientX - rect.left) / rect.width;
         const py = (e.clientY - rect.top) / rect.height;
-        const rotY = (px - 0.5) * 9;
-        const rotX = (0.5 - py) * 8;
+        const rotY = (px - 0.5) * 8;
+        const rotX = (0.5 - py) * 7;
         card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
         card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
         card.style.transform = `perspective(1000px) translateY(-6px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
@@ -290,6 +318,7 @@ export function mountHomePage(container) {
         card.style.transform = '';
       });
     });
+    observeReveals();
   };
   bindCards();
 
@@ -907,14 +936,16 @@ export function mountHomePage(container) {
 
   page.querySelectorAll('[data-hero-scene]').forEach((tab) => {
     tab.addEventListener('click', () => {
-      playChime('tap');
+      playChime('discover');
       heroPreviewMode = tab.dataset.heroScene;
       page.querySelectorAll('[data-hero-scene]').forEach((b) => b.classList.toggle('is-active', b === tab));
       buildHeroModel(heroPreviewMode);
+      heroViewport?.spawnClickBurst(new THREE.Vector3(0, 0.2, 0), 0xffd166);
     });
   });
 
   return () => {
+    revealObserver?.disconnect();
     heroViewport?.dispose();
   };
 }

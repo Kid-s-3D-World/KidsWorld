@@ -2659,3 +2659,333 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   V5 Ultra-Clean Boutique Museum UI & Fluid Spring Motion System
+   ========================================================================== */
+
+/* Floating Soft Pastel Ambient Orbs (Zero Clutter, Pure Depth) */
+.bg-ambient-orbs {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+.ambient-orb.orb-1 {
+  width: 420px;
+  height: 420px;
+  top: -110px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(254, 215, 170, 0.75) 0%, transparent 72%);
+  animation: orbDriftA 18s ease-in-out infinite alternate;
+}
+
+.ambient-orb.orb-2 {
+  width: 460px;
+  height: 460px;
+  top: 120px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(186, 230, 253, 0.72) 0%, transparent 72%);
+  animation: orbDriftB 22s ease-in-out infinite alternate;
+}
+
+.ambient-orb.orb-3 {
+  width: 380px;
+  height: 380px;
+  bottom: -100px;
+  left: 38%;
+  background: radial-gradient(circle, rgba(167, 243, 208, 0.52) 0%, transparent 72%);
+  animation: orbDriftA 24s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orbDriftA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(42px, 28px, 0) scale(1.08); }
+}
+
+@keyframes orbDriftB {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-46px, 34px, 0) scale(1.06); }
+}
+
+/* Smooth Route Entrance Animation */
+.home-wrapper,
+.studio-shell {
+  animation: viewFadeSlide 0.42s var(--ease-spring) both;
+}
+
+@keyframes viewFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered Hero Choreography */
+.hero-copy > * {
+  animation: heroRise 0.58s var(--ease-spring) both;
+}
+.hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+.hero-copy > *:nth-child(2) { animation-delay: 0.1s; }
+.hero-copy > *:nth-child(3) { animation-delay: 0.16s; }
+.hero-copy > *:nth-child(4) { animation-delay: 0.22s; }
+.hero-copy > *:nth-child(5) { animation-delay: 0.28s; }
+
+.hero-stage-shell {
+  animation: heroStageReveal 0.65s var(--ease-spring) 0.12s both;
+}
+
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroStageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Staggered Scroll-Reveal for World Cards & Pillar Cards */
+.reveal-on-scroll,
+.pillar-card {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+}
+
+.reveal-on-scroll.is-revealed,
+.pillar-card.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.55s var(--ease-spring) calc(var(--stagger-i, 0) * 65ms),
+    transform 0.55s var(--ease-spring) calc(var(--stagger-i, 0) * 65ms),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* Ultra-Clean Refined Header & Glass Polish */
+.site-header {
+  background: rgba(250, 248, 244, 0.82);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border-bottom: 1px solid rgba(26, 37, 56, 0.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px rgba(26, 37, 56, 0.03);
+}
+
+.nav-worlds {
+  background: rgba(242, 238, 230, 0.72);
+  border: 1px solid rgba(26, 37, 56, 0.06);
+  box-shadow: inset 0 1px 2px rgba(26, 37, 56, 0.04);
+}
+
+.nav-world-link {
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--ease-spring);
+}
+
+.nav-world-link:hover {
+  transform: translateY(-1px);
+}
+
+.nav-world-link.is-active {
+  background: #ffffff;
+  color: var(--ink-primary);
+  box-shadow: 0 2px 8px rgba(26, 37, 56, 0.09);
+}
+
+/* Primary CTA Shimmer Glint */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.34) 48%, transparent 76%);
+  transform: translateX(-125%);
+  transition: transform 0.65s var(--ease-spring);
+  pointer-events: none;
+}
+
+.btn-primary:hover::after {
+  transform: translateX(125%);
+}
+
+/* Cleaner World Card Surfaces */
+.world-card {
+  border-radius: 22px;
+  border: 1px solid rgba(26, 37, 56, 0.07);
+  box-shadow:
+    0 6px 22px rgba(26, 37, 56, 0.055),
+    0 1px 3px rgba(26, 37, 56, 0.03);
+}
+
+.world-card-media::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36%;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.18), transparent);
+  pointer-events: none;
+}
+
+.world-card-body {
+  padding: 20px 22px 20px;
+  gap: 9px;
+}
+
+.world-card-desc {
+  font-size: 0.9rem;
+  line-height: 1.52;
+}
+
+.topic-chip {
+  background: rgba(242, 238, 230, 0.72);
+  border: 1px solid rgba(26, 37, 56, 0.05);
+}
+
+/* Cleaner Studio Topbar & Animated Inspector Content */
+.studio-topbar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(26, 37, 56, 0.06);
+  padding: 10px 22px;
+}
+
+.studio-drawer {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaf6 100%);
+  border-inline-start: 1px solid rgba(26, 37, 56, 0.07);
+}
+
+.drawer-scroll > * {
+  animation: drawerItemIn 0.32s var(--ease-spring) both;
+}
+.drawer-scroll > *:nth-child(2) { animation-delay: 0.04s; }
+.drawer-scroll > *:nth-child(3) { animation-delay: 0.08s; }
+.drawer-scroll > *:nth-child(4) { animation-delay: 0.12s; }
+
+@keyframes drawerItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stat-tile {
+  background: #ffffff;
+  border: 1px solid rgba(26, 37, 56, 0.07);
+  box-shadow: 0 2px 8px rgba(26, 37, 56, 0.03);
+  transition: transform 0.18s var(--ease-spring), border-color 0.18s ease;
+}
+
+.stat-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(37, 137, 245, 0.22);
+}
+
+.fact-item {
+  background: #ffffff;
+  border: 1px solid rgba(26, 37, 56, 0.06);
+  box-shadow: 0 2px 6px rgba(26, 37, 56, 0.025);
+}
+
+.dock-chip {
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s var(--ease-spring), box-shadow 0.18s ease;
+}
+
+.dock-chip:hover {
+  transform: translateY(-1px);
+}
+
+.dock-chip:active,
+.toggle-pill-btn:active,
+.cam-tool-btn:active {
+  transform: scale(0.96);
+}
+
+/* Animated Modal Pop-In & Floating Sparky Companion */
+.modal-backdrop {
+  animation: backdropFade 0.22s ease both;
+}
+
+.modal-card {
+  animation: modalSpringIn 0.34s var(--ease-spring) both;
+}
+
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSpringIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sparky-fab:not(.is-open) {
+  animation: sparkyFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes sparkyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.sparky-fab:hover {
+  animation: none;
+  transform: translateY(-3px) scale(1.03);
+}
+
+/* Respect User Accessibility Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-on-scroll,
+  .pillar-card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

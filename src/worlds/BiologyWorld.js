@@ -389,6 +389,18 @@ export function mountBiologyWorld(container) {
   bodyRoot.add(heartGrp);
   organMeshes.set('heart', heartGrp);
 
+  // Glowing oxygen & blood pulse beads circulating between the Lungs and Beating Heart!
+  const bloodBeads = [];
+  for (let i = 0; i < 6; i++) {
+    const bead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045, 10, 10),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf87171 : 0x38bdf8 })
+    );
+    bead.userData.phase = (i / 6) * Math.PI * 2;
+    bodyRoot.add(bead);
+    bloodBeads.push(bead);
+  }
+
   // Stomach & Digestion
   const stomachGrp = new THREE.Group();
   const stomachMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.42 });
@@ -652,8 +664,15 @@ export function mountBiologyWorld(container) {
       const breath = 1 + Math.sin(elapsed * 1.8) * 0.08;
       lungsGrp.scale.set(breath, 1 + Math.sin(elapsed * 1.8) * 0.04, breath);
 
-      // Subtle brain shimmer
+      // Subtle brain shimmer & drifting botanical/lab motes
       brainGrp.scale.setScalar(1 + Math.sin(elapsed * 3) * 0.025);
+      bioMotes.rotation.y += dt * 0.04;
+
+      // Animate glowing blood/oxygen circulation beads looping between lungs & heart
+      bloodBeads.forEach((b) => {
+        const a = elapsed * 2.2 + b.userData.phase;
+        b.position.set(Math.cos(a) * 0.42, 0.82 + Math.sin(a * 2) * 0.18, 0.14 + Math.sin(a) * 0.14);
+      });
 
       // Rising water droplets in plant stem
       droplets.forEach((d) => {
@@ -665,6 +684,7 @@ export function mountBiologyWorld(container) {
         );
       });
       flowerGrp.rotation.z = Math.sin(elapsed * 1.2) * 0.05;
+      miniSun.scale.setScalar(1 + Math.sin(elapsed * 2.6) * 0.06);
     }
 
     const activeLabels =
